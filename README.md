@@ -17,6 +17,7 @@ in `iad` that sleeps when nobody visits) serves both names.
 | `tests/` | the checks, and `tests/run.sh` that runs them all |
 | `.github/` | what GitHub runs: checks, releases, the daily look at the live site |
 | `tools/render-nebula.mjs` | draws the nebula's pictures again (only needed to change the nebula) |
+| `tools/render-share-pictures.mjs` | draws the picture shown when a link is shared (`share.jpg`) and the icon files; run it again when a page's name, its first line or the look changes |
 | `NOTES.md` | notes on the design: its settings, what was measured, how to add a project |
 
 Pages name the shared files as `/assets/v-dev/...`. The build puts a fingerprint in place of
@@ -87,6 +88,17 @@ fly tokens create deploy -a development-sc | gh secret set FLY_API_TOKEN -R euge
 
 A release by hand, from this folder, is `fly deploy --ha=false`. After any release, open
 https://development.sc and https://mcp.development.sc and look at both, on a phone too.
+
+## For search engines and shared links
+
+* Each name has a `robots.txt` that lets every robot in and names its `sitemap.xml`. A new page
+  goes into its name's sitemap.
+* Every page names its own address (`rel="canonical"`), and has a title and a description of its
+  own. The home page also gives the site's name as data (`application/ld+json`).
+* A link shared in a chat or on a social site shows the page's title, one line and `share.jpg`
+  (1200 by 630). The words on the picture are in `tools/render-share-pictures.mjs`.
+* The icons (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`) are in `site/shared/icons/`
+  and are served at the top of both names.
 
 ## Rules of the site
 
