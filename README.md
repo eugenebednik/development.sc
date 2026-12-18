@@ -96,3 +96,6 @@ https://development.sc and https://mcp.development.sc and look at both, on a pho
 * `mcp.development.sc` is read by AI agents. Its DNS record stays "DNS only" at Cloudflare, and
   nothing that blocks bots may stand in front of it.
 * `www.development.sc` and the app's own `fly.dev` address only redirect to `development.sc`.
+* Browsers are told to use https for `development.sc` and `mcp.development.sc` themselves, not
+  for every name under them. An app on a home network may get a name under `development.sc`
+  and have no https. Do not add `includeSubDomains` to the header.
