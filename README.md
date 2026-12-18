@@ -19,9 +19,10 @@ in `iad` that sleeps when nobody visits) serves both names.
 | `tools/render-nebula.mjs` | draws the nebula's pictures again (only needed to change the nebula) |
 | `NOTES.md` | notes on the design: its settings, what was measured, how to add a project |
 
-Pages name the shared files as `/assets/v-dev/...`. The build puts a fingerprint of the shared
-files in place of `dev`, so every release has new addresses for them and they can be cached for
-good. Never write a fingerprint by hand.
+Pages name the shared files as `/assets/v-dev/...`. The build puts a fingerprint in place of
+`dev`: of the shared files and of the `Caddyfile`. A change of either gives the files new
+addresses, so they can be cached for good, and Cloudflare, which keeps a file together with its
+headers, never goes on serving an old header. Never write a fingerprint by hand.
 
 ## Checks
 
