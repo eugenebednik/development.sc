@@ -32,9 +32,19 @@
 	header @webp Content-Type "image/webp"
 	@woff2 path *.woff2
 	header @woff2 Content-Type "font/woff2"
+	@ico path *.ico
+	header @ico Content-Type "image/x-icon"
 
 	handle /healthz {
 		respond "ok" 200
+	}
+
+	# Browsers and search engines look for the icons at these fixed addresses, under both names.
+	@icons path /favicon.ico /favicon.svg /apple-touch-icon.png
+	handle @icons {
+		root * /srv/shared/icons
+		header Cache-Control "public, max-age=86400"
+		file_server
 	}
 
 	# The pages name the shared files as /assets/v-<fingerprint>/..., so every release has new

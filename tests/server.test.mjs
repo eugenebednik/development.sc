@@ -98,7 +98,24 @@ for (const { host, titled } of SITES) {
     assert.equal(response.status, 200);
     assert.match(response.headers['content-type'], /^text\/plain/);
     assert.match(response.text, /^User-agent: \*\nAllow: \/$/m);
+    assert.ok(response.text.includes(`Sitemap: https://${host}/sitemap.xml`), 'it names the sitemap');
     assert.ok(!/^Disallow:/im.test(response.text), 'nothing in front of the site has added a "Disallow"');
+  });
+
+  test(`${host}: search engines get a sitemap, the icons and the picture for shared links`, async () => {
+    const sitemap = await ask(host, '/sitemap.xml');
+    assert.equal(sitemap.status, 200);
+    assert.match(sitemap.headers['content-type'], /xml/);
+    assert.ok(sitemap.text.includes(`<loc>https://${host}/</loc>`));
+    const kinds = { '/favicon.ico': 'image/x-icon', '/favicon.svg': 'image/svg+xml', '/apple-touch-icon.png': 'image/png', '/share.jpg': 'image/jpeg' };
+    for (const [address, kind] of Object.entries(kinds)) {
+      const response = await ask(host, address);
+      assert.equal(response.status, 200, address);
+      assert.ok(response.headers['content-type'].startsWith(kind), `${address} is sent as ${kind} (was ${response.headers['content-type']})`);
+      assert.ok(response.body.length > 200, `${address} is not empty`);
+    }
+    const page = await ask(host, '/');
+    assert.ok(page.text.includes(`<meta property="og:image" content="https://${host}/share.jpg">`), 'the page names the picture');
   });
 
   test(`${host}: AI assistants and their crawlers get the page`, async () => {
