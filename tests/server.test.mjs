@@ -25,7 +25,10 @@ function assertSecurityHeaders(response, what) {
     assert.ok(policy.includes(part), `${what}: the security policy holds ${part}`);
   }
   assert.ok(!/unsafe-inline|unsafe-eval/.test(policy), `${what}: the security policy allows nothing written into a page`);
-  assert.match(response.headers['strict-transport-security'] ?? '', /max-age=\d{8}/, `${what}: browsers are told to use https for a year`);
+  const https = response.headers['strict-transport-security'] ?? '';
+  assert.match(https, /max-age=\d{8}/, `${what}: browsers are told to use https for a year`);
+  // An app on a home network may live under development.sc without https: the rule must not reach it.
+  assert.ok(!/includeSubDomains/i.test(https), `${what}: for this name only, not for every name under it`);
   assert.equal(response.headers['x-content-type-options'], 'nosniff', what);
   assert.equal(response.headers['x-frame-options'], 'DENY', what);
   assert.ok(response.headers['referrer-policy'], `${what}: a referrer policy`);

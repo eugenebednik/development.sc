@@ -8,7 +8,9 @@
 
 (headers) {
 	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# For this name only, not for every name under it: an app on a home network
+		# (a ship dashboard served from a gaming PC, say) may have no https.
+		Strict-Transport-Security "max-age=31536000"
 		Content-Security-Policy "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
