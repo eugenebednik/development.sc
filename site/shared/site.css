@@ -1,0 +1,313 @@
+/*
+  development.sc, the design "drift".
+  Every colour, size and measure of the site is a custom property in this first block.
+*/
+
+:root {
+  /* Colours */
+  --void: #05070a;      /* the ground: page background, the black the picture fades to */
+  --slate: #18202a;     /* shadowed dust, the darkest tone that is not black */
+  --steel: #5f6f80;     /* gas in the middle tones, hairlines */
+  --ash: #aab3bd;       /* quiet text */
+  --silver: #e9ecef;    /* text, the brightest highlights */
+
+  /* Type: one family */
+  --font: "Jost", "Futura", "Avenir Next", "Century Gothic", system-ui, sans-serif;
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --size-title: clamp(1.25rem, 0.72rem + 2.1vw, 2.375rem);
+  --size-name: 1.375rem;
+  --size-text: 1.0625rem;
+  --size-small: 0.8125rem;
+  --line-title: 1.2;
+  --line-text: 1.55;
+  --line-small: 1.6;
+  --track-title: 0.36em;
+  --track-small: 0.01em;
+
+  /* Measures */
+  --edge: clamp(1.25rem, 5vw, 6rem);    /* the page's side margin */
+  --axis-name: 11rem;                   /* width of the names' column, left of the axis */
+  --axis-gap: 2rem;                     /* the gap the axis runs through */
+  --measure: 36rem;                     /* the longest line of text */
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 3rem;
+  --sky: 30vh;                          /* the least room the picture keeps above the title */
+  --roll-height: 40rem;                 /* about the height of the words on a wide window */
+  --shade-rise: 8rem;                   /* how far above the title the ground starts to darken */
+  --hairline: 1px;
+  --focus-ring: 2px;
+  --focus-gap: 4px;
+
+  /* The ground under the words: how dark it is at the title, under the text, at the bottom */
+  --shade-title: 62%;
+  --shade-text: 80%;
+  --shade-foot: 90%;
+
+  /* The moving background (drift/drift.css and drift/drift.js read these) */
+  --drift-ground: var(--void);
+  --drift-beat: 250;          /* milliseconds between two visible changes: 4 a second */
+  --drift-reach: 1;           /* how far the layers travel; 0.5 halves it */
+  --drift-pace: 1;            /* how fast; 2 doubles it */
+  --drift-stars: 1;           /* how many stars twinkle; 0.5 halves them, 0 leaves them out */
+  --drift-core-x: 68vw;       /* where the bright core appears, from the left of the window */
+  --drift-core-y: 12vh;       /* and from the top: above the title */
+  --drift-zoom: 1;            /* 1 covers the window; more is a closer view with more room to place it */
+}
+
+
+/* An upright window shows a narrow strip of the picture: a closer view lets the core sit high. */
+@media (orientation: portrait) {
+  :root { --drift-zoom: 1.2; }
+}
+
+@font-face {
+  font-family: "Jost";
+  src: url("fonts/jost-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--void);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  padding-top: calc(var(--sky) - var(--shade-rise));
+  font: var(--weight-regular) var(--size-text) / var(--line-text) var(--font);
+  color: var(--silver);
+  -webkit-font-smoothing: antialiased;
+}
+
+@supports (height: 100svh) {
+  body { min-height: 100svh; }
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+::selection {
+  background: var(--steel);
+  color: var(--silver);
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 0.28em;
+}
+
+a:focus-visible {
+  outline: var(--focus-ring) solid var(--silver);
+  outline-offset: var(--focus-gap);
+}
+
+/* ------------------------------------------------------------------ the ground
+
+   The words stand on darkness that rises from the bottom of the window. It belongs to the
+   words, not to the window: when the page scrolls, it goes with them. */
+
+.ground {
+  position: relative;
+  isolation: isolate;
+  margin-top: auto;
+  padding: var(--shade-rise) var(--edge) var(--space-3);
+}
+
+.ground::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 0,
+    color-mix(in srgb, var(--void) var(--shade-title), transparent) var(--shade-rise),
+    color-mix(in srgb, var(--void) var(--shade-text), transparent) calc(var(--shade-rise) + 9rem),
+    color-mix(in srgb, var(--void) var(--shade-foot), transparent) 100%
+  );
+}
+
+/* ------------------------------------------------------------------ the roll
+
+   A pair is a name and its text on one axis: the name ends at the axis, the text starts
+   after it. A new project is one more pair. */
+
+.pair + .pair,
+.roll + .pair {
+  margin-top: var(--space-4);
+}
+
+.pair__name {
+  margin-bottom: var(--space-1);
+  font-size: var(--size-name);
+  line-height: var(--line-title);
+}
+
+.pair__text {
+  max-width: var(--measure);
+}
+
+.pair__text > * + * {
+  margin-top: var(--space-2);
+}
+
+.pair--quiet .pair__name,
+.pair--quiet .pair__text {
+  font-size: var(--size-text);
+  line-height: var(--line-text);
+  color: var(--ash);
+}
+
+.title {
+  /* The last letter's spacing would push the line out of true: take it back. */
+  margin-right: calc(-1 * var(--track-title));
+  font-size: var(--size-title);
+  font-weight: var(--weight-light);
+  line-height: var(--line-title);
+  letter-spacing: var(--track-title);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.title + .lead {
+  margin-top: var(--space-3);
+}
+
+/* The one thing to click. */
+.go {
+  display: inline-block;
+  padding: 0.8rem 1.2rem;
+  border: var(--hairline) solid var(--silver);
+  background: color-mix(in srgb, var(--void) 40%, transparent);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.go__where {
+  font-weight: var(--weight-regular);
+  color: var(--ash);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .go,
+  .go__where {
+    transition: background-color 120ms, color 120ms;
+  }
+}
+
+.go:hover,
+.go:active {
+  background: var(--silver);
+  color: var(--void);
+}
+
+.go:hover .go__where,
+.go:active .go__where {
+  color: var(--slate);
+}
+
+.pair__text > .go-line {
+  margin-top: var(--space-3);
+}
+
+/* A line that says something is not there yet. */
+.quiet {
+  color: var(--ash);
+}
+
+/* ------------------------------------------------------------------ the foot */
+
+.foot .pair__text {
+  padding-top: var(--space-3);
+  border-top: var(--hairline) solid color-mix(in srgb, var(--steel) 60%, transparent);
+  color: var(--ash);
+}
+
+.foot a:hover {
+  color: var(--silver);
+}
+
+.notice {
+  font-size: var(--size-small);
+  line-height: var(--line-small);
+  letter-spacing: var(--track-small);
+}
+
+.foot .notice + .notice {
+  margin-top: var(--space-1);
+}
+
+/* ------------------------------------------------------------------ wide windows: the axis */
+
+@media (min-width: 54rem) {
+  /* A wide window is often not tall: the picture gives up room so the words fit without
+     scrolling, down to a least height. */
+  :root {
+    --sky: min(30vh, max(8rem, 100vh - var(--roll-height)));
+    --shade-title: 52%;
+    /* The words keep to the left: the core can sit beside the title instead of above it. */
+    --drift-core-x: 72vw;
+    --drift-core-y: 30vh;
+    --drift-zoom: 1;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: var(--axis-name) minmax(0, var(--measure));
+    column-gap: var(--axis-gap);
+    align-items: baseline;
+  }
+
+  .pair__name {
+    grid-column: 1;
+    margin-bottom: 0;
+    text-align: right;
+  }
+
+  .pair__text {
+    grid-column: 2;
+  }
+
+  /* Room enough for each sentence of the lead to have its own line. */
+  .lead__line {
+    display: block;
+  }
+
+  /* The ground is needed under the words only: further right the picture shows again. */
+  .ground::before {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 calc(var(--edge) + var(--axis-name) + var(--axis-gap) + var(--measure)),
+      transparent calc(var(--edge) + var(--axis-name) + var(--axis-gap) + var(--measure) + 26rem)
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 calc(var(--edge) + var(--axis-name) + var(--axis-gap) + var(--measure)),
+      transparent calc(var(--edge) + var(--axis-name) + var(--axis-gap) + var(--measure) + 26rem)
+    );
+  }
+}

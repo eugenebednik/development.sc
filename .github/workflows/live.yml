@@ -1,0 +1,24 @@
+# Once a day: ask the live site for every address and check the answers, the redirects, the
+# certificates, and that AI assistants are let in. GitHub sends an e-mail when it fails.
+name: live
+
+on:
+  schedule:
+    - cron: '17 13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: live
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Check the live site
+        run: SITE_ORIGIN=live node --test tests/server.test.mjs

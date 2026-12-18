@@ -1,0 +1,95 @@
+# One small web server for both host names. Fly's proxy (and Cloudflare, for the home page)
+# ends TLS in front of it, so it speaks plain HTTP on port 8080.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+(headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		Content-Security-Policy "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), geolocation=(), microphone=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		-Server
+	}
+}
+
+# A site: its own pages from the folder given, and the shared look.
+(site) {
+	import headers
+	encode zstd gzip
+
+	@avif path *.avif
+	header @avif Content-Type "image/avif"
+	@webp path *.webp
+	header @webp Content-Type "image/webp"
+	@woff2 path *.woff2
+	header @woff2 Content-Type "font/woff2"
+
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# The pages name the shared files as /assets/v-<fingerprint>/..., so every release has new
+	# addresses for them and a browser may keep what it has for good.
+	@shared path_regexp shared ^/assets/v-[0-9a-z]+(/.+)$
+	handle @shared {
+		rewrite * {re.shared.1}
+
+		# The "not found" page lives with the shared files, but is no page of its own.
+		@page path /404.html
+		error @page 404
+
+		root * /srv/shared
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	handle {
+		root * {args[0]}
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	handle_errors {
+		import headers
+		header Cache-Control "no-store"
+
+		@missing expression `{err.status_code} == 404`
+		handle @missing {
+			root * /srv/shared
+			rewrite * /404.html
+			file_server
+		}
+		handle {
+			respond "{err.status_code} {err.status_text}"
+		}
+	}
+}
+
+http://development.sc:8080 {
+	import site /srv/home
+}
+
+http://mcp.development.sc:8080 {
+	import site /srv/mcp
+}
+
+http://www.development.sc:8080 {
+	redir https://development.sc{uri} 301
+}
+
+# Any other name (the app's own fly.dev address, the health check): one home.
+:8080 {
+	handle /healthz {
+		respond "ok" 200
+	}
+	handle {
+		redir https://development.sc{uri} 308
+	}
+}
