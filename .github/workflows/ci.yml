@@ -58,7 +58,7 @@ jobs:
             echo "::error::The repository secret FLY_API_TOKEN is not set. README.md says how to set it, under \"Releases\"."
             exit 1
           fi
-      - uses: superfly/flyctl-actions/setup-flyctl@fc53c09e1bc3be6f54706524e3b82c4f462f77be # 1.5
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
       - name: Release to Fly
         run: flyctl deploy --remote-only --ha=false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
