@@ -6,7 +6,7 @@
 //   node tools/render-share-pictures.mjs
 //
 // It writes, with Chrome (set CHROME to its path if it is somewhere unusual):
-//   site/home/share.jpg and site/mcp/share.jpg     1200 x 630, shown when a link is shared
+//   site/home/share.jpg                            1200 x 630, shown when a link is shared
 //   site/shared/icons/favicon.ico                  32 and 48 pixels, from favicon.svg
 //   site/shared/icons/apple-touch-icon.png         180 pixels, for a phone's home screen
 // Plain Node 22 or newer, no packages.
@@ -21,9 +21,10 @@ const shared = pathToFileURL(join(site, 'shared')).href;
 const icon = readFileSync(join(site, 'shared', 'icons', 'favicon.svg'), 'utf8');
 
 // What each share picture says. Keep these the same as the page's own name and first line.
+// mcp.development.sc has none: its pages come from the repository sc-blackbox-mcp, which
+// decides what they show when shared (see tools/sync-mcp-site.mjs).
 const CARDS = [
   { file: join(site, 'home', 'share.jpg'), title: 'development.sc', line: "Tools and apps built on Star Citizen's developer APIs." },
-  { file: join(site, 'mcp', 'share.jpg'), title: 'sc-blackbox', line: 'Setup instructions for AI coding assistants.' },
 ];
 
 const card = ({ title, line }) => `<!doctype html><html lang="en"><head><meta charset="utf-8">

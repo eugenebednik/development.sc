@@ -18,7 +18,15 @@ step "What the pages hold"
 node --test tests/pages.test.mjs
 
 step "The pages are valid HTML"
-docker run --rm -v "$PWD/site:/site:ro" "$CHECKER" vnu --skip-non-html --stdout /site
+# Every page that is served as a page. The pages of the skill itself (tools/mcp-site-source.txt,
+# "own page") are files of the skill that mcp.development.sc sends as text, never as pages:
+# sc-blackbox-mcp, where they are made, answers for them. They are named here when left out.
+own=$(sed -n 's|^own page: |mcp/|p' tools/mcp-site-source.txt)
+for page in $own; do
+  echo "Left out: site/$page (a file of the skill, sent as text)"
+done
+pages=$(cd site && find . -name '*.html' | sed 's|^\./||' | grep -v -x -F "$own" | sed 's|^|/site/|')
+docker run --rm -v "$PWD/site:/site:ro" "$CHECKER" vnu --stdout $pages
 
 step "Build the site"
 docker build --quiet --tag "$IMAGE" .

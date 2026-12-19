@@ -1,11 +1,18 @@
 // What the pages must hold, read from the files in site/. Needs no server.
+//
+// site/home/ and site/shared/ are this repository's own: every rule of the site holds for them.
+// site/mcp/ is the built site of sc-blackbox-mcp, copied by tools/sync-mcp-site.mjs. That
+// repository builds and checks its pages; here only what this server depends on is checked.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const site = fileURLToPath(new URL('../site/', import.meta.url));
+const mcp = join(site, 'mcp');
+const isMcp = (file) => file.startsWith(mcp + sep);
 
 function filesUnder(folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -15,13 +22,14 @@ function filesUnder(folder) {
 }
 
 const all = filesUnder(site);
-const pages = all.filter((file) => file.endsWith('.html')).map((file) => ({ name: relative(site, file), html: readFileSync(file, 'utf8') }));
+// The pages of the home page's name: the home page and the "page not found" page.
+const pages = all.filter((file) => file.endsWith('.html') && !isMcp(file)).map((file) => ({ name: relative(site, file), html: readFileSync(file, 'utf8') }));
 const notFound = (page) => page.name === join('shared', '404.html');
 const attributes = (html, tag, attribute) =>
   [...html.matchAll(new RegExp(`<${tag}\\b[^>]*?\\s${attribute}="([^"]*)"`, 'g'))].map((match) => match[1]);
 
 const ICONS = ['/favicon.ico', '/favicon.svg', '/apple-touch-icon.png'];
-const NAMES = { home: 'development.sc', mcp: 'mcp.development.sc' };
+const NAMES = { home: 'development.sc' };
 const meta = (html, key) => html.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)">`))?.[1];
 
 /** Width and height of a JPEG picture, read from its header. */
@@ -39,8 +47,8 @@ const NOTICES = [
   'Star Citizen®, Squadron 42®, Roberts Space Industries® and all game content, names and pictures belong to Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.',
 ];
 
-test('there are pages for both names and a "page not found" page', () => {
-  assert.deepEqual(pages.map((page) => page.name).sort(), [join('home', 'index.html'), join('mcp', 'index.html'), join('shared', '404.html')].sort());
+test('there are the home page and a "page not found" page', () => {
+  assert.deepEqual(pages.map((page) => page.name).sort(), [join('home', 'index.html'), join('shared', '404.html')].sort());
 });
 
 for (const page of pages) {
@@ -100,7 +108,8 @@ test('the titles differ from page to page', () => {
 });
 
 test('no file of the site holds an e-mail address', () => {
-  const texts = all.filter((file) => /\.(html|css|js|txt|svg|json|xml)$/.test(file));
+  // Every file that is text: the home page's, and all that the built site of sc-blackbox-mcp brings.
+  const texts = all.filter((file) => !/\.(png|jpg|ico|webp|avif|woff2)$/.test(file));
   for (const file of texts) {
     const found = readFileSync(file, 'utf8').match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/);
     assert.equal(found, null, `${relative(site, file)} holds "${found?.[0]}"`);
@@ -165,4 +174,60 @@ test('a first visit to the home page loads less than 200 kB', () => {
   const loaded = all.filter((file) => file === join(site, 'home', 'index.html') || (file.startsWith(join(site, 'shared')) && !/(OFL\.txt|404\.html)$/.test(file)));
   const bytes = loaded.reduce((sum, file) => sum + statSync(file).size, 0);
   assert.ok(bytes < 200_000, `${(bytes / 1000).toFixed(1)} kB`);
+});
+
+// ------------------------------------------------------------------ mcp.development.sc
+
+// Where site/mcp/ comes from, as tools/sync-mcp-site.mjs wrote it.
+const record = readFileSync(fileURLToPath(new URL('../tools/mcp-site-source.txt', import.meta.url)), 'utf8');
+const field = (name) => [...record.matchAll(new RegExp(`^${name}: (.*)$`, 'gm'))].map((match) => match[1]);
+// Pages of the skill itself: served as text, not as pages of the site.
+const ownPages = field('own page');
+const mcpFiles = all.filter((file) => isMcp(file) && !file.endsWith('.DS_Store')).map((file) => relative(mcp, file).split(sep).join('/')).sort();
+const mcpPages = mcpFiles.filter((inside) => inside.endsWith('.html') && !ownPages.includes(inside)).map((inside) => ({ name: inside, html: readFileSync(join(mcp, inside), 'utf8') }));
+const UNOFFICIAL = 'This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.';
+
+test('mcp.development.sc: site/mcp/ is the built site of sc-blackbox-mcp, exactly as tools/sync-mcp-site.mjs copied it', () => {
+  assert.match(field('commit')[0] ?? '', /^[0-9a-f]{40}$/, 'the source commit is written down');
+  assert.equal(field('checkout')[0], 'site/dist as committed', 'the files are those of that commit');
+  // The same fingerprint as the tool's: every path with the SHA-256 of its bytes.
+  const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
+  const fingerprint = sha(mcpFiles.map((inside) => `${inside}\0${sha(readFileSync(join(mcp, inside)))}\n`).join(''));
+  assert.equal(String(mcpFiles.length), field('files')[0], 'as many files as were copied');
+  assert.equal(`sha256:${fingerprint}`, field('content')[0], 'no file was changed, added or removed by hand: sync again instead');
+  for (const inside of ['index.html', 'install.md', 'llms.txt', 'robots.txt', 'sitemap.xml', 'site.css', 'copy.js', 'skill/index.html', 'skill/SKILL.md']) {
+    assert.ok(mcpFiles.includes(inside), `${inside}, which the server is set up for, is there`);
+  }
+});
+
+test('mcp.development.sc: every page says that the project is unofficial', () => {
+  assert.ok(mcpPages.length >= 2, 'the front page and the lists of the skill');
+  for (const page of mcpPages) {
+    assert.ok(page.html.replace(/\s+/g, ' ').includes(UNOFFICIAL), `${page.name} has the line "${UNOFFICIAL.slice(0, 40)}…"`);
+  }
+});
+
+test('mcp.development.sc: the pages have nothing the security policy would block', () => {
+  for (const page of mcpPages) {
+    assert.ok(!/<style\b/.test(page.html), `${page.name}: no <style> block`);
+    assert.ok(!/\sstyle="/.test(page.html), `${page.name}: no style="…" on an element`);
+    assert.ok(!/<script\b(?![^>]*\ssrc=)(?![^>]*\stype="application\/ld\+json")[^>]*>/.test(page.html), `${page.name}: no script written into the page`);
+    assert.ok(!/\son[a-z]+="/.test(page.html), `${page.name}: no onclick="…" or the like`);
+    const loaded = [
+      ...attributes(page.html, 'script', 'src'),
+      ...attributes(page.html, 'img', 'src'),
+      ...[...page.html.matchAll(/<link\b[^>]*>/g)].map((match) => match[0]).filter((link) => /rel="(stylesheet|icon|preload|modulepreload|manifest)"/.test(link)).map((link) => link.match(/href="([^"]*)"/)?.[1] ?? ''),
+    ];
+    assert.ok(loaded.length >= 2, `${page.name}: names its style sheet and its script`);
+    for (const address of loaded) {
+      assert.ok(address.startsWith('/') && !address.startsWith('//'), `${page.name}: "${address.slice(0, 60)}" is not on this site`);
+    }
+  }
+});
+
+test('mcp.development.sc: the folder of each page of the skill itself answers 404, and the Caddyfile says so', () => {
+  const caddyfile = readFileSync(fileURLToPath(new URL('../Caddyfile', import.meta.url)), 'utf8');
+  const named = caddyfile.match(/^\s*@own_pages path (.+)$/m)?.[1].trim().split(/\s+/) ?? [];
+  for (const inside of ownPages) assert.ok(mcpFiles.includes(inside), `${inside} is there`);
+  assert.deepEqual(named.sort(), ownPages.map((inside) => `/${inside.replace(/index\.html$/, '')}`).sort());
 });

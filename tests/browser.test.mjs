@@ -1,6 +1,8 @@
 // Loads the pages in a real Chrome, at three window sizes, and checks what a visitor gets:
 // nothing fails to load, the browser complains about nothing (the security policy blocks
 // nothing the page needs), nothing is wider than the window, and the background behaves.
+// The front page of mcp.development.sc, whose look the repository sc-blackbox-mcp builds and
+// checks, is loaded at two sizes: it loads whole, with no complaint, and its copy button works.
 //
 // Runs against a local server only (SITE_ORIGIN=http://127.0.0.1:8910). Chrome is found by
 // itself; set CHROME to its path if it is somewhere unusual. Screenshots go to test-output/.
@@ -21,12 +23,15 @@ const SIZES = [
 ];
 const PAGES = [
   { name: 'home', host: HOME, path: '/', heading: 'development.sc' },
-  { name: 'setup', host: MCP, path: '/', heading: 'sc-blackbox' },
   { name: 'not-found', host: HOME, path: '/no-such-page', heading: 'Page not found', status: 404 },
 ];
 // The background only moves in the window a person is using. A test browser has no such window,
 // so the pages are asked to keep moving: that is what ?motion=always is for.
-const address = (page) => `http://${page.host}:${localPort}${page.path}?motion=always`;
+const address = (page) => page.url ?? `http://${page.host}:${localPort}${page.path}?motion=always`;
+const MCP_ORIGIN = `http://${MCP}:${localPort}`;
+const SETUP = { name: 'setup', url: `${MCP_ORIGIN}/`, heading: 'sc-blackbox' };
+// The sentence the copy button copies, as the page has it.
+const SENTENCE = 'Install sc-blackbox for me. Follow the instructions at https://mcp.development.sc';
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 let chrome, profile, socket, seen;
@@ -82,6 +87,9 @@ before(async () => {
     '--disable-features=HttpsUpgrades',
     // The local server answers by name: send both names to this computer.
     `--host-resolver-rules=MAP ${HOME} 127.0.0.1,MAP ${MCP} 127.0.0.1`,
+    // The copy button needs the clipboard, which a browser gives to https pages only. The live
+    // site is https; here mcp.development.sc is treated as if it were.
+    `--unsafely-treat-insecure-origin-as-secure=${MCP_ORIGIN}`,
     // The build machines do not let Chrome set up its sandbox. Only this site's own pages are loaded.
     ...(process.env.CI ? ['--no-sandbox'] : []),
     'about:blank',
@@ -194,4 +202,42 @@ test('a visitor who asked their device for less motion gets the still picture', 
   assert.ok(facts.picture, 'the still picture of the nebula is shown');
   assert.equal(facts.heading, 'development.sc', 'and the page is all there');
   assert.deepEqual(seen.failed, [], 'nothing failed to load');
+});
+
+for (const size of SIZES.filter((one) => one.width >= 390)) {
+  test(`setup page of ${MCP}, ${size.name} (${size.width} px): loads whole, with no complaint`, { timeout: 60000 }, async () => {
+    await open(SETUP, size);
+    await sleep(600);
+    await picture(`${SETUP.name}-${size.name}`);
+    const facts = JSON.parse(await evaluate(`JSON.stringify({
+      heading: document.querySelector('h1')?.textContent,
+      button: document.querySelector('button.copy')?.textContent,
+    })`));
+    assert.equal(seen.documentStatus, 200, 'the status of the page');
+    assert.equal(facts.heading, SETUP.heading);
+    assert.equal(facts.button, 'Copy the sentence', 'the copy button is there: its script ran');
+    assert.deepEqual(seen.failed, [], 'nothing failed to load');
+    assert.deepEqual(realComplaints(SETUP), [], 'the browser complains about nothing');
+  });
+}
+
+test(`setup page of ${MCP}: the copy button copies the sentence to say to an agent`, { timeout: 60000 }, async () => {
+  await send('Browser.grantPermissions', { origin: MCP_ORIGIN, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
+  await open(SETUP, SIZES[1]);
+  await until('document.querySelector("button.copy") !== null', 'the copy button is there');
+  const [x, y] = await evaluate(`(() => {
+    const button = document.querySelector('button.copy');
+    button.scrollIntoView({ block: 'center' });
+    const box = button.getBoundingClientRect();
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  })()`);
+  // A real tap, as a person gives it.
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  }
+  await until('document.querySelector(".copy__status")?.textContent !== ""', 'the page says what happened');
+  assert.equal(await evaluate('document.querySelector(".copy__status").textContent'), 'Copied. Paste it into your agent.');
+  assert.equal(await evaluate('navigator.clipboard.readText()'), SENTENCE, 'the sentence is on the clipboard');
+  assert.deepEqual(seen.failed, [], 'nothing failed to load');
+  assert.deepEqual(realComplaints(SETUP), [], 'the browser complains about nothing');
 });

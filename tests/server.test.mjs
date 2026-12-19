@@ -1,15 +1,22 @@
 // What the web server must answer, under each name. Runs against a local server or the live site
 // (see ask.mjs).
-import { test } from 'node:test';
+//
+// The checks of mcp.development.sc that need the built site of sc-blackbox-mcp are in the group
+// "after the release" at the end. To check the live site before that release is out, leave
+// them out:  BEFORE_RELEASE=1 SITE_ORIGIN=live node --test tests/server.test.mjs
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import tls from 'node:tls';
 import { ask, live, HOME, MCP, WWW, FLY } from './ask.mjs';
 
+// `look`: the site has the home page's look (shared files, the nebula, the "page not found" page).
 const SITES = [
-  { host: HOME, titled: 'development.sc' },
-  { host: MCP, titled: 'sc-blackbox' },
+  { host: HOME, titled: 'development.sc', look: true },
+  { host: MCP, titled: 'sc-blackbox', look: false },
 ];
 const onlyLive = { skip: live ? false : 'only the live site has https' };
+const afterRelease = { skip: live && process.env.BEFORE_RELEASE ? 'BEFORE_RELEASE is set: the live site does not have the sc-blackbox release yet' : false };
 
 /** The address of the shared files in this release, read from a page: /assets/v-<fingerprint>/ */
 async function shared(host) {
@@ -34,7 +41,10 @@ function assertSecurityHeaders(response, what) {
   assert.ok(response.headers['referrer-policy'], `${what}: a referrer policy`);
 }
 
-for (const { host, titled } of SITES) {
+for (const { host, titled, look } of SITES) {
+  // Checks of the home page's look: only under a name that has it.
+  const testOfTheLook = look ? test : () => {};
+
   test(`${host} answers with its own page`, async () => {
     const page = await ask(host, '/');
     assert.equal(page.status, 200);
@@ -44,7 +54,7 @@ for (const { host, titled } of SITES) {
     assertSecurityHeaders(page, 'the page');
   });
 
-  test(`${host}: the shared files are there, of the right kind, and may be kept for good`, async () => {
+  testOfTheLook(`${host}: the shared files are there, of the right kind, and may be kept for good`, async () => {
     const base = await shared(host);
     assert.notEqual(base, '/assets/v-dev/', 'the build put a fingerprint in place of "dev"');
     const kinds = {
@@ -68,7 +78,7 @@ for (const { host, titled } of SITES) {
     assertSecurityHeaders(await ask(host, base + 'site.css'), 'a shared file');
   });
 
-  test(`${host}: every shared file a page names is there`, async () => {
+  testOfTheLook(`${host}: every shared file a page names is there`, async () => {
     const page = await ask(host, '/');
     const named = [...new Set(page.text.match(/\/assets\/v-[0-9a-z]+\/[^"'\s)]+/g))];
     assert.ok(named.length >= 4, 'the page names its style sheets, its script and its font');
@@ -77,14 +87,14 @@ for (const { host, titled } of SITES) {
     }
   });
 
-  test(`${host}: shared files are served only under a release, and folders are not listed`, async () => {
+  testOfTheLook(`${host}: shared files are served only under a release, and folders are not listed`, async () => {
     const base = await shared(host);
     for (const address of ['/assets/site.css', '/assets/', base, base + 'drift/', base + '404.html', base + 'no-such-file.css']) {
       assert.equal((await ask(host, address)).status, 404, address);
     }
   });
 
-  test(`${host}: an address with no page gets the "page not found" page, and nobody keeps it`, async () => {
+  testOfTheLook(`${host}: an address with no page gets the "page not found" page, and nobody keeps it`, async () => {
     const response = await ask(host, '/no-such-page');
     assert.equal(response.status, 404);
     assert.match(response.headers['content-type'], /^text\/html/);
@@ -102,18 +112,25 @@ for (const { host, titled } of SITES) {
     assert.ok(!/^Disallow:/im.test(response.text), 'nothing in front of the site has added a "Disallow"');
   });
 
-  test(`${host}: search engines get a sitemap, the icons and the picture for shared links`, async () => {
+  test(`${host}: search engines get a sitemap, and browsers the icons`, async () => {
     const sitemap = await ask(host, '/sitemap.xml');
     assert.equal(sitemap.status, 200);
     assert.match(sitemap.headers['content-type'], /xml/);
     assert.ok(sitemap.text.includes(`<loc>https://${host}/</loc>`));
-    const kinds = { '/favicon.ico': 'image/x-icon', '/favicon.svg': 'image/svg+xml', '/apple-touch-icon.png': 'image/png', '/share.jpg': 'image/jpeg' };
+    const kinds = { '/favicon.ico': 'image/x-icon', '/favicon.svg': 'image/svg+xml', '/apple-touch-icon.png': 'image/png' };
     for (const [address, kind] of Object.entries(kinds)) {
       const response = await ask(host, address);
       assert.equal(response.status, 200, address);
       assert.ok(response.headers['content-type'].startsWith(kind), `${address} is sent as ${kind} (was ${response.headers['content-type']})`);
       assert.ok(response.body.length > 200, `${address} is not empty`);
     }
+  });
+
+  testOfTheLook(`${host}: a shared link gets the picture`, async () => {
+    const response = await ask(host, '/share.jpg');
+    assert.equal(response.status, 200);
+    assert.ok(response.headers['content-type'].startsWith('image/jpeg'), `sent as image/jpeg (was ${response.headers['content-type']})`);
+    assert.ok(response.body.length > 200, 'not empty');
     const page = await ask(host, '/');
     assert.ok(page.text.includes(`<meta property="og:image" content="https://${host}/share.jpg">`), 'the page names the picture');
   });
@@ -122,7 +139,7 @@ for (const { host, titled } of SITES) {
     for (const agent of ['Claude-User/1.0', 'ClaudeBot/1.0', 'ChatGPT-User/1.0', 'GPTBot/1.2', 'PerplexityBot/1.0', 'Google-Extended']) {
       const response = await ask(host, '/', { headers: { 'user-agent': `Mozilla/5.0 (compatible; ${agent})` } });
       assert.equal(response.status, 200, agent);
-      assert.ok(response.text.includes('<h1 class="title">'), `${agent} gets the page itself, not a challenge`);
+      assert.match(response.text, new RegExp(`<h1\\b[^>]*>${titled}</h1>`), `${agent} gets the page itself, not a challenge`);
     }
   });
 
@@ -179,4 +196,166 @@ test("the app's own fly.dev address sends a visitor to development.sc", async ()
   assert.equal(response.status, 308);
   assert.equal(response.headers.location, 'https://development.sc/some/page');
   assert.equal((await ask(FLY, '/healthz')).status, 200, 'but the health check answers under any name');
+});
+
+// ------------------------------------------------------------------ mcp.development.sc after the release
+//
+// What site/serving.md of sc-blackbox-mcp asks of this server. These need the built site of
+// that repository in site/mcp/ and the Caddyfile's block for it, so they hold only once the
+// release is on the server asked.
+
+/** The pages of the skill itself, as tools/sync-mcp-site.mjs found them. */
+const ownPages = [...readFileSync(new URL('../tools/mcp-site-source.txt', import.meta.url), 'utf8').matchAll(/^own page: (.+)$/gm)].map((match) => `/${match[1]}`);
+
+// "Try it" in site/serving.md: an address of each kind and what it must answer.
+const TRY_IT = [
+  ['/', 200, 'text/html; charset=utf-8'],
+  ['/install.md', 200, 'text/markdown; charset=utf-8'],
+  ['/llms.txt', 200, 'text/markdown; charset=utf-8'],
+  ['/robots.txt', 200, 'text/plain; charset=utf-8'],
+  ['/sitemap.xml', 200, 'application/xml; charset=utf-8'],
+  ['/site.css', 200, 'text/css; charset=utf-8'],
+  ['/copy.js', 200, 'text/javascript; charset=utf-8'],
+  ['/agents/claude-code.md', 200, 'text/markdown; charset=utf-8'],
+  ['/skill/', 200, 'text/html; charset=utf-8'],
+  ['/skill/SKILL.md', 200, 'text/markdown; charset=utf-8'],
+  ['/skill/references/sdk/LICENSE', 200, 'text/plain; charset=utf-8'],
+  ['/skill/assets/phone-dashboard/public/index.html', 200, 'text/plain; charset=utf-8'],
+  ['/skill/assets/phone-dashboard/public/icon-180.png', 200, 'image/png'],
+  ['/skill/assets/phone-dashboard/public/', 404, 'text/plain; charset=utf-8'],
+  ['/no-such-file', 404, 'text/plain; charset=utf-8'],
+];
+// Files that are read as text, by agents and by tools inside web pages.
+const TEXTS = ['/install.md', '/llms.txt', '/robots.txt', '/agents/claude-code.md', '/skill/SKILL.md', '/skill/references/sdk/LICENSE', '/skill/assets/phone-dashboard/public/index.html', '/skill/assets/phone-dashboard/src/server.ts'];
+
+describe(`${MCP} serves the built site of sc-blackbox-mcp (after the release)`, afterRelease, () => {
+  test('every address of "Try it" in site/serving.md gets its status and its kind', async () => {
+    for (const [address, status, kind] of TRY_IT) {
+      const response = await ask(MCP, address);
+      assert.equal(response.status, status, address);
+      assert.equal(response.headers['content-type'], kind, address);
+      if (status === 200) assert.ok(response.body.length > 0, `${address} is not empty`);
+    }
+  });
+
+  test('every answer carries the headers of site/serving.md, and none sets a cookie', async () => {
+    const answers = [...TRY_IT.map(([address]) => address), '/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/skill'];
+    for (const address of answers) {
+      const response = await ask(MCP, address);
+      const what = `${address} (${response.status})`;
+      assertSecurityHeaders(response, what);
+      const policy = response.headers['content-security-policy'];
+      for (const part of ["img-src 'self'", "form-action 'none'"]) assert.ok(policy.includes(part), `${what}: the security policy holds ${part}`);
+      assert.equal(response.headers['referrer-policy'], 'strict-origin-when-cross-origin', what);
+      assert.equal(response.headers['strict-transport-security'], 'max-age=31536000', what);
+      // A file is kept only to ask again; an error is not kept at all.
+      assert.equal(response.headers['cache-control'], response.status === 404 ? 'no-store' : 'no-cache', what);
+      assert.equal(response.headers['set-cookie'], undefined, `${what}: no cookie`);
+    }
+    const homeLook = await shared(HOME);
+    assert.equal((await ask(MCP, `${homeLook}site.css`)).status, 404, 'the home page\'s files, which may be kept for good, are not served under this name');
+  });
+
+  test('a copy is used only after asking: no-cache, an ETag, and "not changed" (304) when nothing changed', async () => {
+    for (const address of ['/', '/install.md', '/llms.txt', '/site.css', '/copy.js', '/skill/', '/skill/SKILL.md', '/skill/assets/phone-dashboard/public/icon-180.png', '/favicon.ico']) {
+      for (const encoding of [undefined, 'gzip']) {
+        const how = `${address}${encoding ? `, compressed (${encoding})` : ''}`;
+        const headers = encoding ? { 'accept-encoding': encoding } : {};
+        const first = await ask(MCP, address, { headers });
+        assert.equal(first.status, 200, how);
+        assert.equal(first.headers['cache-control'], 'no-cache', how);
+        assert.match(first.headers.etag ?? '', /^(W\/)?"[^"]+"$/, `${how}: an ETag`);
+        assert.ok(first.headers['last-modified'], `${how}: a Last-Modified`);
+        const again = await ask(MCP, address, { headers: { ...headers, 'if-none-match': first.headers.etag } });
+        assert.equal(again.status, 304, `${how}: asked again with the ETag`);
+        assert.equal(again.body.length, 0, `${how}: "not changed" comes without the file`);
+        assert.equal(again.headers['cache-control'], 'no-cache', how);
+        const since = await ask(MCP, address, { headers: { ...headers, 'if-modified-since': first.headers['last-modified'] } });
+        assert.equal(since.status, 304, `${how}: asked again with the date`);
+      }
+    }
+  });
+
+  test('Markdown and text files may be read by a tool inside any web page; nothing else is opened', async () => {
+    for (const address of TEXTS) {
+      assert.equal((await ask(MCP, address)).headers['access-control-allow-origin'], '*', address);
+    }
+    for (const address of ['/', '/skill/', '/site.css', '/copy.js', '/sitemap.xml', '/skill/assets/phone-dashboard/public/icon-180.png', '/no-such-file']) {
+      assert.equal((await ask(MCP, address)).headers['access-control-allow-origin'], undefined, address);
+    }
+  });
+
+  test('under /skill/ every file asked for by its name is text, except the PNG pictures', async () => {
+    const kinds = {
+      '/skill/LICENSE': 'text/plain; charset=utf-8',
+      '/skill/assets/phone-dashboard/public/app.js': 'text/plain; charset=utf-8',
+      '/skill/assets/phone-dashboard/public/app.css': 'text/plain; charset=utf-8',
+      '/skill/assets/phone-dashboard/public/icon.svg': 'text/plain; charset=utf-8',
+      '/skill/assets/phone-dashboard/public/manifest.webmanifest': 'text/plain; charset=utf-8',
+      '/skill/assets/phone-dashboard/package.json': 'text/plain; charset=utf-8',
+      '/skill/assets/phone-dashboard/src/server.ts': 'text/plain; charset=utf-8',
+      '/skill/references/sdk/proto/sc/game/telemetry/v1/api.proto': 'text/plain; charset=utf-8',
+      '/skill/references/install.md': 'text/markdown; charset=utf-8',
+      '/skill/assets/phone-dashboard/public/icon-512.png': 'image/png',
+      '/skill/references/': 'text/html; charset=utf-8',
+    };
+    for (const [address, kind] of Object.entries(kinds)) {
+      const response = await ask(MCP, address);
+      assert.equal(response.status, 200, address);
+      assert.equal(response.headers['content-type'], kind, address);
+    }
+  });
+
+  test('the pages of the skill itself are sent as text, and their folder answers 404', async () => {
+    assert.ok(ownPages.length >= 1, 'tools/mcp-site-source.txt names them');
+    for (const page of ownPages) {
+      const file = await ask(MCP, page);
+      assert.equal(file.status, 200, page);
+      assert.equal(file.headers['content-type'], 'text/plain; charset=utf-8', page);
+      const folder = page.replace(/index\.html$/, '');
+      assert.equal((await ask(MCP, folder)).status, 404, folder);
+    }
+  });
+
+  test("a folder's address without its / is sent on to the one with it", async () => {
+    for (const folder of ['/skill', '/skill/references', '/agents']) {
+      const response = await ask(MCP, `${folder}?from=check`);
+      assert.ok([301, 308].includes(response.status), `${folder}: status ${response.status}`);
+      assert.ok([`${folder}/?from=check`, `https://${MCP}${folder}/?from=check`].includes(response.headers.location), `${folder}: sent on to ${response.headers.location}`);
+    }
+  });
+
+  test('it can only be read: any other method gets 405, at any address', async () => {
+    for (const address of ['/', '/install.md', '/skill/', '/no-such-file']) {
+      for (const method of ['POST', 'PUT', 'DELETE', 'PATCH']) {
+        const response = await ask(MCP, address, { method });
+        assert.equal(response.status, 405, `${method} ${address}`);
+        assert.equal(response.headers.allow, 'GET, HEAD', `${method} ${address}`);
+      }
+    }
+    const head = await ask(MCP, '/install.md', { method: 'HEAD' });
+    assert.equal(head.status, 200, 'HEAD is answered');
+    assert.equal(head.headers['content-type'], 'text/markdown; charset=utf-8');
+  });
+
+  test('every reader gets the same bytes: people, AI agents, crawlers, and a tool that says nothing about itself', async () => {
+    const readers = [
+      { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0 Safari/537.36', accept: 'text/html,application/xhtml+xml,*/*;q=0.8' },
+      ...['Claude-User/1.0', 'ClaudeBot/1.0', 'ChatGPT-User/1.0', 'GPTBot/1.2', 'OAI-SearchBot/1.0', 'PerplexityBot/1.0', 'Perplexity-User/1.0', 'Google-Extended', 'Applebot-Extended/0.1', 'CCBot/2.0', 'Bytespider', 'meta-externalagent/1.1']
+        .map((agent) => ({ 'user-agent': `Mozilla/5.0 (compatible; ${agent})` })),
+      { 'user-agent': 'curl/8.7.1', accept: '*/*' },
+      { 'user-agent': 'python-httpx/0.28.1', accept: 'text/markdown' },
+      { 'user-agent': '' },
+      { cookie: 'session=1' },
+    ];
+    for (const address of ['/', '/install.md', '/llms.txt', '/skill/SKILL.md']) {
+      const plain = await ask(MCP, address);
+      assert.equal(plain.status, 200, address);
+      for (const headers of readers) {
+        const response = await ask(MCP, address, { headers });
+        assert.equal(response.status, 200, `${address} for ${JSON.stringify(headers)}`);
+        assert.ok(response.body.equals(plain.body), `${address}: the same bytes for ${JSON.stringify(headers)}`);
+      }
+    }
+  });
 });
