@@ -1,7 +1,8 @@
-# Once an hour: put the site live again when SC Blackbox has a newer release, or a new level of
-# its OpenSSF Best Practices badge, than the front page of blackbox.development.sc shows
-# (tools/facts-changed.mjs). Then it starts ci.yml, which checks the site and releases it. When
-# nothing changed it does nothing else: the other facts wait for ci.yml's daily run.
+# Once an hour: put the site live again when SC Blackbox has a newer release, a new level of its
+# OpenSSF Best Practices badge, or another number of stars than the front page of
+# blackbox.development.sc shows (tools/facts-changed.mjs). Then it starts ci.yml, which checks
+# the site and releases it. When nothing changed it does nothing else: the other facts wait for
+# ci.yml's daily run.
 name: refresh
 
 on:

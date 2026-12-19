@@ -130,7 +130,7 @@ GitHub does them (`.github/workflows/`):
 * **Once a day:** `main` is released again (`ci`), so that the facts on the front page of
   blackbox.development.sc (`tools/fill-facts.mjs`) stay fresh.
 * **Once an hour:** `refresh` asks GitHub and OpenSSF Best Practices whether SC Blackbox has a
-  newer release or a new badge level than the live front page shows
+  newer release, a new badge level or another number of stars than the live front page shows
   (`tools/facts-changed.mjs`). Only then does it start `ci`, which releases the site again. The
   programs learn of a new release from the live site, so it reaches them within the hour.
 * **Once a month:** Dependabot opens one pull request for the build steps and one for the web

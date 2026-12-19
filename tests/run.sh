@@ -20,7 +20,7 @@ node --test tests/pages.test.mjs
 step "The facts of the front page of blackbox.development.sc are read and written as agreed"
 node --test tests/facts.test.mjs
 
-step "The hourly check puts blackbox.development.sc live again only for a new release or badge level"
+step "The hourly check puts blackbox.development.sc live again only for a new release, badge level or star count"
 node --test tests/facts-changed.test.mjs
 
 step "Cloudflare Web Analytics goes into the pages of blackbox.development.sc as agreed"
