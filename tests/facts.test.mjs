@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FACTS, PAGE, checkedCoverage, escapeText, factsFrom, fillPage, formatDay, formatNumber } from '../tools/fill-facts.mjs';
+import { FACTS, PAGE, checkedCoverage, escapeText, factsFrom, fillPage, formatDay, formatNumber, latestFrom } from '../tools/fill-facts.mjs';
 
 const COVERAGE = '{"schemaVersion":1,"label":"coverage","message":"88%","color":"green"}';
 
@@ -112,4 +112,35 @@ test('the front page of mcp.development.sc, as synced, has each fact\'s element 
   }
   const named = [...html.matchAll(/data-fact="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(named, FACTS, 'and no fact this tool does not know');
+});
+
+test('latest.json names the newest release: its version, its page and its day, and nothing else', () => {
+  assert.deepEqual(latestFrom(ANSWERS.latest), {
+    version: '0.1.0',
+    url: 'https://github.com/eugenebednik/sc-blackbox-mcp/releases/tag/v0.1.0',
+    published: '2026-12-20',
+  });
+  assert.equal(
+    `${JSON.stringify(latestFrom({ tag_name: 'v12.3.45', published_at: '2027-01-02T00:00:00Z', body: 'notes', author: { login: 'x' } }))}\n`,
+    '{"version":"12.3.45","url":"https://github.com/eugenebednik/sc-blackbox-mcp/releases/tag/v12.3.45","published":"2027-01-02"}\n',
+    'the file as it is written: one line, in this order, with nothing of the rest of the answer',
+  );
+});
+
+test('without a release of a plain version there is no latest.json, and the address answers 404', () => {
+  for (const latest of [
+    undefined,
+    null,
+    {},
+    { message: 'Not Found' },
+    { tag_name: 'v0.2.0-rc.1', published_at: '2026-12-20T23:30:00Z' },
+    { tag_name: '0.2.0', published_at: '2026-12-20T23:30:00Z' },
+    { tag_name: 'v0.2', published_at: '2026-12-20T23:30:00Z' },
+    { tag_name: 'v0.2.0', published_at: 'soon' },
+    { tag_name: 'v0.2.0', published_at: '2026-12-20T23:30:00Z', prerelease: true },
+    { tag_name: 'v0.2.0', published_at: '2026-12-20T23:30:00Z', draft: true },
+    { tag_name: 'v0.2.0<script>', published_at: '2026-12-20T23:30:00Z' },
+  ]) {
+    assert.equal(latestFrom(latest), null, JSON.stringify(latest));
+  }
 });

@@ -1,6 +1,6 @@
 // Fills in the facts on the front page of mcp.development.sc, and puts the coverage badge's
-// file in place, from GitHub's API, OpenSSF Scorecard and OpenSSF Best Practices. site/serving.md of sc-blackbox-mcp,
-// "The facts on the front page", is the contract: which facts, from where, written how.
+// file and the version file in place, from GitHub's API, OpenSSF Scorecard and OpenSSF Best Practices. site/serving.md of sc-blackbox-mcp,
+// "The facts on the front page" and "/latest.json", is the contract: which facts, from where, written how.
 //
 // The deploy runs it on its own copy of the repository, before the image is built, and again
 // once a day. Nothing it writes is committed. It never stops a release: a fact it cannot get
@@ -14,6 +14,8 @@ export const REPOSITORY = 'eugenebednik/sc-blackbox-mcp';
 export const PAGE = new URL('../site/mcp/index.html', import.meta.url);
 /** The server's own folder for the badge's file: served at /badges/ (Caddyfile), never committed. */
 export const BADGES = new URL('../site/badges/', import.meta.url);
+/** The server's own folder for the version file: served at /latest.json (Caddyfile), never committed. */
+export const VERSION = new URL('../site/version/', import.meta.url);
 /** The facts of the contract, in its order. */
 export const FACTS = ['release', 'downloads', 'checks', 'coverage', 'scorecard', 'best-practices', 'stars', 'issues', 'last-commit'];
 /** The project's entry at OpenSSF Best Practices, and the levels of its badge that are shown. */
@@ -52,6 +54,20 @@ export function checkedCoverage(text) {
   } catch {
     return null;
   }
+}
+
+/**
+ * The file that the program's daily version check reads, from GitHub's newest release: its
+ * version without the "v", the address of its page and its day. Only a release whose tag is a
+ * plain version, such as v0.2.0, gives one; anything else gives null, and /latest.json then
+ * answers 404, which the program takes as no answer.
+ */
+export function latestFrom(latest) {
+  if (!latest || typeof latest.tag_name !== 'string' || latest.draft || latest.prerelease) return null;
+  const tag = /^v(\d+\.\d+\.\d+)$/.exec(latest.tag_name);
+  const day = formatDay(latest.published_at);
+  if (!tag || !day) return null;
+  return { version: tag[1], url: `https://github.com/${REPOSITORY}/releases/tag/${latest.tag_name}`, published: day };
 }
 
 /**
@@ -165,6 +181,16 @@ async function main() {
     console.log('Wrote badges/coverage.json, as the newest release has it.');
   } else {
     console.log('No coverage.json in a release yet: /badges/coverage.json answers 404.');
+  }
+
+  rmSync(VERSION, { recursive: true, force: true });
+  const newest = latestFrom(latest);
+  if (newest) {
+    mkdirSync(VERSION, { recursive: true });
+    writeFileSync(new URL('latest.json', VERSION), `${JSON.stringify(newest)}\n`);
+    console.log(`Wrote latest.json: version ${newest.version}, published ${newest.published}.`);
+  } else {
+    console.log('No release with a plain version: /latest.json answers 404.');
   }
 }
 
