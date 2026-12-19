@@ -67,7 +67,7 @@ jobs:
         with:
           node-version: 24
       # Never stops the release: a fact it cannot get stays empty on the page.
-      - name: Fill in the facts of blackbox.development.sc from GitHub and Scorecard
+      - name: Fill in the facts of blackbox.development.sc from GitHub, Scorecard and Best Practices
         run: node tools/fill-facts.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}

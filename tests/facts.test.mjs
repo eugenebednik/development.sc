@@ -1,4 +1,4 @@
-// tools/fill-facts.mjs: what it makes of GitHub's and Scorecard's answers, and how it writes the
+// tools/fill-facts.mjs: what it makes of GitHub's, Scorecard's and Best Practices' answers, and how it writes the
 // facts into the front page of mcp.development.sc. No network: the answers are written here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,6 +28,7 @@ const ANSWERS = {
   search: { total_count: 3 },
   commit: { commit: { committer: { date: '2026-12-21T01:02:03Z' } } },
   scorecard: { score: 7.43 },
+  bestPractices: { badge_level: 'passing' },
   coverage: COVERAGE,
 };
 
@@ -38,6 +39,7 @@ test('every fact of the contract gets its value, written as the contract asks', 
     checks: 'passing',
     coverage: '88%',
     scorecard: '7.4 of 10',
+    'best-practices': 'passing',
     stars: '1,234',
     issues: '3',
     'last-commit': '2026-12-21',
@@ -60,8 +62,14 @@ test('an answer that did not come, or came in another form, leaves its fact empt
   const facts = factsFrom({});
   assert.deepEqual(Object.keys(facts), FACTS);
   for (const name of FACTS) assert.equal(facts[name], '', name);
-  const odd = factsFrom({ latest: { tag_name: 7 }, scorecard: { score: 'high' }, repository: {}, commit: { commit: {} }, coverage: '<html>' });
+  const odd = factsFrom({ latest: { tag_name: 7 }, scorecard: { score: 'high' }, bestPractices: { badge_level: '<b>gold</b>' }, repository: {}, commit: { commit: {} }, coverage: '<html>' });
   for (const name of FACTS) assert.equal(odd[name], '', name);
+});
+
+test('the Best Practices level is shown only once it is passing, silver or gold', () => {
+  for (const level of ['passing', 'silver', 'gold']) assert.equal(factsFrom({ bestPractices: { badge_level: level } })['best-practices'], level);
+  assert.equal(factsFrom({ bestPractices: { badge_level: 'in_progress' } })['best-practices'], '', 'not yet passing: no level to show');
+  assert.equal(factsFrom({ bestPractices: { badge_percentage_0: 100 } })['best-practices'], '');
 });
 
 test('numbers get commas from a thousand, days are the day in UTC', () => {
