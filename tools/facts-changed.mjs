@@ -1,7 +1,8 @@
 // Says whether blackbox.development.sc should be put live again now, between the daily runs:
-// when SC Blackbox has a newer release, or a new level of its OpenSSF Best Practices badge,
-// than the live front page shows. The newest release matters soon, because the programs learn
-// of it from the live site. The other facts (downloads, stars, issues) wait for the daily run.
+// when SC Blackbox has a newer release, a new level of its OpenSSF Best Practices badge, or
+// another number of stars than the live front page shows. The newest release matters soon,
+// because the programs learn of it from the live site. The other facts (downloads, issues and
+// the rest) wait for the daily run: downloads change all the time.
 //
 // .github/workflows/refresh.yml runs it once an hour, and starts ci.yml when it says "changed".
 //
@@ -11,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { BEST_PRACTICES, REPOSITORY, factsFrom, get } from './fill-facts.mjs';
 
 /** The facts that put the site live again when they change. */
-export const WATCHED = ['release', 'best-practices'];
+export const WATCHED = ['release', 'best-practices', 'stars'];
 export const LIVE_PAGE = 'https://blackbox.development.sc/';
 
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
@@ -35,12 +36,13 @@ export function whatChanged(live, fresh) {
 }
 
 async function main() {
-  const [latest, bestPractices, page] = await Promise.all([
+  const [repository, latest, bestPractices, page] = await Promise.all([
+    get(`https://api.github.com/repos/${REPOSITORY}`, { github: true }),
     get(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, { github: true }),
     get(BEST_PRACTICES),
     get(`${LIVE_PAGE}?facts=${Date.now()}`, { json: false }),
   ]);
-  const fresh = factsFrom({ latest, bestPractices });
+  const fresh = factsFrom({ repository, latest, bestPractices });
   const live = liveFacts(page ?? '');
   const changed = page === undefined ? [] : whatChanged(live, fresh);
   for (const name of WATCHED) console.log(`  ${name}: live "${live[name]}", now "${fresh[name] || '(not got)'}"`);
