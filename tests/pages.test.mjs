@@ -256,6 +256,17 @@ test('blackbox.development.sc: every page says that the project is unofficial', 
   }
 });
 
+test('blackbox.development.sc: every page has the Fankit\'s notice and logo at its foot, the legal page and a share picture', () => {
+  for (const page of mcpPages) {
+    const foot = /<footer\b[\s\S]*<\/footer>/.exec(page.html)?.[0] ?? '';
+    assert.ok(foot.includes(`<p class="notice">${NOTICE}</p>`), `${page.name}: the notice, word for word`);
+    assert.ok(foot.includes('<img src="/look/community/made-by-the-community.png" width="288" height="288"'), `${page.name}: the logo, as this server serves it`);
+    assert.ok(foot.includes('<a href="https://development.sc/legal/">'), `${page.name}: the link to the legal page`);
+    assert.ok(page.html.includes('<meta property="og:image" content="https://blackbox.development.sc/share.jpg">'), `${page.name}: the share picture this server serves`);
+    assert.ok(page.html.includes('<meta name="twitter:card" content="summary_large_image">'), `${page.name}: a large picture where it is shared`);
+  }
+});
+
 test('blackbox.development.sc: the pages have nothing the security policy would block', () => {
   for (const page of mcpPages) {
     assert.ok(!/<style\b/.test(page.html), `${page.name}: no <style> block`);
