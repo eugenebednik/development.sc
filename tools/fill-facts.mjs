@@ -102,7 +102,8 @@ export function fillPage(html, facts) {
   return page;
 }
 
-async function get(url, { json = true, github = false } = {}) {
+/** One answer from GitHub, Scorecard or Best Practices, or undefined when it does not come. */
+export async function get(url, { json = true, github = false } = {}) {
   const headers = { 'user-agent': 'development.sc facts' };
   if (github) {
     headers.accept = 'application/vnd.github+json';

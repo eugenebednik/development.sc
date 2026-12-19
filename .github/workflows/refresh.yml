@@ -1,0 +1,40 @@
+# Once an hour: put the site live again when SC Blackbox has a newer release, or a new level of
+# its OpenSSF Best Practices badge, than the front page of blackbox.development.sc shows
+# (tools/facts-changed.mjs). Then it starts ci.yml, which checks the site and releases it. When
+# nothing changed it does nothing else: the other facts wait for ci.yml's daily run.
+name: refresh
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    name: refresh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # To start ci.yml. A run started with this job's token may start a workflow_dispatch.
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Compare the live front page with GitHub and Best Practices
+        id: facts
+        run: node tools/facts-changed.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Release the site again
+        if: steps.facts.outputs.changed == 'true'
+        run: gh workflow run ci.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
