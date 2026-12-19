@@ -1,5 +1,5 @@
 // Fills in the facts on the front page of mcp.development.sc, and puts the coverage badge's
-// file in place, from GitHub's API and OpenSSF Scorecard. site/serving.md of sc-blackbox-mcp,
+// file in place, from GitHub's API, OpenSSF Scorecard and OpenSSF Best Practices. site/serving.md of sc-blackbox-mcp,
 // "The facts on the front page", is the contract: which facts, from where, written how.
 //
 // The deploy runs it on its own copy of the repository, before the image is built, and again
@@ -15,7 +15,10 @@ export const PAGE = new URL('../site/mcp/index.html', import.meta.url);
 /** The server's own folder for the badge's file: served at /badges/ (Caddyfile), never committed. */
 export const BADGES = new URL('../site/badges/', import.meta.url);
 /** The facts of the contract, in its order. */
-export const FACTS = ['release', 'downloads', 'checks', 'coverage', 'scorecard', 'stars', 'issues', 'last-commit'];
+export const FACTS = ['release', 'downloads', 'checks', 'coverage', 'scorecard', 'best-practices', 'stars', 'issues', 'last-commit'];
+/** The project's entry at OpenSSF Best Practices, and the levels of its badge that are shown. */
+export const BEST_PRACTICES = 'https://www.bestpractices.dev/projects/18380.json';
+const LEVELS = ['passing', 'silver', 'gold'];
 /** The program's archives: only these count as downloads (not the skill, SBOM, coverage or sums). */
 const ARCHIVE = /^sc-blackbox-mcp-.+\.(?:zip|tar\.gz)$/;
 
@@ -55,7 +58,7 @@ export function checkedCoverage(text) {
  * The value of each fact, from the answers that were got. A missing answer, or one of an
  * unexpected form, gives an empty value.
  */
-export function factsFrom({ repository, latest, releases, runs, search, commit, scorecard, coverage } = {}) {
+export function factsFrom({ repository, latest, releases, runs, search, commit, scorecard, bestPractices, coverage } = {}) {
   const facts = Object.fromEntries(FACTS.map((name) => [name, '']));
   if (latest && typeof latest.tag_name === 'string') {
     const day = formatDay(latest.published_at);
@@ -76,6 +79,7 @@ export function factsFrom({ repository, latest, releases, runs, search, commit, 
   const badge = checkedCoverage(coverage);
   if (badge) facts.coverage = badge.message;
   if (Number.isFinite(scorecard?.score)) facts.scorecard = `${scorecard.score.toFixed(1)} of 10`;
+  if (LEVELS.includes(bestPractices?.badge_level)) facts['best-practices'] = bestPractices.badge_level;
   if (Number.isFinite(repository?.stargazers_count)) facts.stars = formatNumber(repository.stargazers_count);
   if (Number.isFinite(search?.total_count)) facts.issues = formatNumber(search.total_count);
   const day = formatDay(commit?.commit?.committer?.date);
@@ -132,7 +136,7 @@ async function allReleases() {
 async function main() {
   const api = `https://api.github.com/repos/${REPOSITORY}`;
   console.log(`Facts of ${REPOSITORY}:`);
-  const [repository, latest, releases, runs, search, commit, scorecard, coverage] = await Promise.all([
+  const [repository, latest, releases, runs, search, commit, scorecard, bestPractices, coverage] = await Promise.all([
     get(api, { github: true }),
     get(`${api}/releases/latest`, { github: true }),
     allReleases(),
@@ -140,9 +144,10 @@ async function main() {
     get(`https://api.github.com/search/issues?q=${encodeURIComponent(`repo:${REPOSITORY} type:issue state:open`)}`, { github: true }),
     get(`${api}/commits/main`, { github: true }),
     get(`https://api.scorecard.dev/projects/github.com/${REPOSITORY}`),
+    get(BEST_PRACTICES),
     get(`https://github.com/${REPOSITORY}/releases/latest/download/coverage.json`, { json: false }),
   ]);
-  const facts = factsFrom({ repository, latest, releases, runs, search, commit, scorecard, coverage });
+  const facts = factsFrom({ repository, latest, releases, runs, search, commit, scorecard, bestPractices, coverage });
   for (const name of FACTS) console.log(`  ${name}: ${facts[name] || '(left empty)'}`);
 
   try {
