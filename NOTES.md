@@ -132,67 +132,213 @@ anywhere.
   Chrome before 85, Firefox before 93): the dim glow, the stars and the grain, without the
   gas. The text stays readable.
 
-## The beat
+## The beat: the finale (live since 2026-12-18)
 
-One timer ticks every **250 ms: 4 visible changes a second**. In each tick the script sets the
-position and the opacity of all three layers and the brightness of the stars at once; nothing changes between two ticks, and
-nothing is animated smoothly. No layer is scaled.
+The owner chose the design "finale" from three, then it was made light. What it does, its
+knobs, its pictures and how it was measured:
 
-* The two gas layers are two states of the same gas. They travel together (at most 1.3 % of the
-  picture's width, there and back in about 3 minutes) while one turns into the other and back
-  in 64 seconds.
-* The dust travels the other way, in front of them (at most 2.2 %, about 3 minutes).
-* A single step is a fraction of a pixel and about 1 % of opacity, so the motion looks even.
-* The stars that twinkle are single points the script adds: one for every 11,000 square pixels
-  of the window, 140 at most (about 118 in a 1440 x 900 window, about 30 on a phone). As in a
-  real sky there are many faint ones and few bright ones; most are white, some blue-white, a
-  few warm. Each wavers at two slow rhythms of its own (3.6 to 9.4 and 1.1 to 2.4 seconds), so
-  no two keep time, and a bright star wavers more visibly than a faint one. They change in
-  the same tick as the layers, lie in front of the gas and behind the dust, and come out one
-  after the other in the first six seconds of motion. Each is a layer of its own, so a change
-  of its brightness repaints nothing; a star whose brightness has not changed by a fiftieth
-  is left alone. The sky is the same on every visit.
+### The idea
 
-**Rest.** The timer runs only while the tab is visible **and** the window has the focus
-(`visibilitychange`, `focus`, `blur`, `document.hasFocus()`). Otherwise there is no timer at
-all and the picture stands. When motion resumes it continues where it stopped. Reduced motion
-never starts it. `?motion=always` in the address keeps it moving without the focus, for
-measuring only; a hidden tab still rests, and nothing else depends on it.
+Like the end credits of a film: the page opens on a dark star field, the nebula slowly glows up
+out of the dark, swells, fills with rich blue light at its core and silver at its edges, and at
+its height blue flashes ripple through the gas from one place to the next; then it all recedes
+into the dark and rests, and the cycle begins again.
 
-**Measured** (headless Chrome 159 on this Mac, graphics compositing on, 1440 x 900 at two
-device pixels per pixel, 12 seconds each; processor time in ms per second, with tracing on,
-which adds some):
+### What moves and how
 
-| state | frames drawn a second | graphics process | page process |
-| --- | --- | --- | --- |
-| still (no focus from the start) | 0 | 0.8 | 2.5 |
-| moving, as built | 4.0 | 5.0 | 10.1 |
-| at rest after moving | 0 | 0.4 | 1.8 |
-| for comparison: same layers, CSS `steps()` 4 a second | 4.0 | 18.7 | 21.4 |
-| for comparison: same layers, smooth CSS animation | 60 | 38.4 | 26.3 |
+Everything changes on one timer, the beat (250 ms, 4 a second). Nothing changes between two
+beats, and only opacity and transform change, so the graphics card only puts the same pictures
+together again: no layout, no paint, no new raster while it moves (checked with Chrome traces,
+see below). It rests while the tab is hidden or the window is not the one in use. People who ask
+for less motion get a still picture. `?motion=always` keeps it moving without the focus, and
+`?at=38` starts the clock at that second of the cycle (38 to 55 is the height), to look at a
+moment without waiting.
 
-Moving costs about 1.5 ms of script and style work a second on the page's main thread, with no
-layout. At rest the page draws nothing, like a still page.
+Every layer the browser keeps apart costs work on every beat, so there are few of them.
 
-**Measured again with the stars** (2026-12-18, a visible Chrome window of 1440 x 900 on this
-Mac that did not have the focus, `?motion=always`, 20 seconds each, twice; graphics time is
-`accumulatedGPUTime` from `ioreg`, per second):
+Back to front:
 
-| state | Chrome's graphics time | window server | processor, all of Chrome's processes |
-| --- | --- | --- | --- |
-| an empty dark page | 0 ms | 20 to 30 ms | 0.1 to 1.6 % of one core |
-| moving, without the stars | 0 ms | 32 to 33 ms | 4.1 to 5.4 % |
-| moving, with the stars | 10 to 11 ms | 27 to 36 ms | 5.8 to 6.1 % |
-| at rest | 0 ms | 23 ms | 3.6 % (1.9 % in an earlier run) |
+| layer | what it does |
+| --- | --- |
+| `deep.webp` + `stars.webp` twice | stand still. The star tile is laid a second time, smaller and shifted, so the field is twice as dense and finer without a second picture. This is the dense field of stars. |
+| `.drift__gas` (a box) | carries the gas at rest, the whole height and the flashes. It swings on a slow path (1% across in 184 s, 0.7% down in 232 s) and grows from the core: 4.5% larger at the height. Its pictures are not rasterized again when it grows (an `<img>` layer is drawn from the picture itself and only scaled). |
+| `gas-a.avif` | the gas at rest: dim, grey and silver. Opacity 1 at rest; it fades out as 1 − g⁴ while gas-b fades in (g is the glow, 0 at rest, 1 at the height), and is 0 at the height, when the browser does not draw it. |
+| `gas-b.avif` | the whole height in one picture: the blue light behind the gas, the gas at rest, and over it the gas at its height, drawn wider (16% more reach), brighter, with sharper threads, rich blue at the core, silver at the edges. Opacity g: 0 at rest (not drawn), 1 at the height. |
+| `.drift__flash` x 10 | one cell each of `flashes.avif`, laid exactly over the gas it lights. |
+| `.drift__stars` | a few dozen single stars that twinkle on the beat (one per 16,000 px² of the window, at most 100: 81 at 1440 x 900, 21 at 390 x 844) and come out one after the other at the start. |
+| `dust.avif` | the dark dust in front, drifting the other way (2.2% across in 168 s). |
 
-The stars add about 10 ms of graphics time a second and under 1 % of a core. The window
-server's share is the same as for an empty page, within what the Mac's other work adds. The
-budget is 60 ms of graphics time a second and 8 % of a core while moving.
+So at most five pictures as large as the window are drawn (the deep field with its stars, the
+two pictures of gas, the dust, the grain); four at rest and at the height.
 
-These are not the owner's "graphics time" numbers: that measure needs the real screen (120 Hz)
-and could not be taken without opening a window. What can be said: the page draws 4 frames a
-second, half as many as the stepped case the owner measured at 52 ms, and 15 times fewer than
-a smooth animation. It should be measured once on the real screen.
+**The cycle** (96 s at pace 1, from `--drift-cycle`): 40% glowing up (38 s), 18% at the height
+(17 s), 34% receding (33 s), 8% at rest in the dark (8 s). Glowing up and receding are eased
+(smoothstep). The opacities change by at most about 1% a beat and the size by at most 0.05% a
+beat (half a pixel at the far edge of a wide window), so the slow motion reads as smooth. It
+starts at rest: the stars come out first, then the nebula glows up, like a film's opening.
+
+Why 1 − g⁴: gas-b already holds gas-a, so gas-a must go as gas-b comes. Of the curves tried
+against the first version's three separate layers (1 − g, 1 − g^1.5, 1 − g², 1 − g³, 1 − g⁴,
+1 − g⁶), 1 − g⁴ comes closest through the whole rise: 0.2 to 0.3 of a level on average, at most
+1.2% of the pixels off by more than 4 levels (of 255).
+
+**The flashes.** Each cycle has its own, the same on every visit (seeded by the cycle's number):
+one or two faint ones while the nebula glows up (lightning far off), three ripples at the height,
+each running along the bank from one place to its neighbours, 2 or 4 beats apart, getting
+fainter as they go, and one faint one as it recedes. A flash lasts 15 beats (3.75 s): it lights
+over two beats, flickers once, and fades. Every flash starts on a beat. A flash is not a lamp: it
+is the gas's own threads at that place drawn in bright blue and near-white, so it looks like
+light inside the cloud.
+
+**Less motion:** the still picture shows the height (dust, gas-b, the stars, the deep field),
+without flashes or twinkling stars. Without the script the still picture is the rest.
+
+### The knobs in site.css (`:root`)
+
+| property | default | what it does |
+| --- | --- | --- |
+| `--drift-beat` | 250 | milliseconds between two changes |
+| `--drift-reach` | 1 | how far the gas and dust swing (up to 1.15) |
+| `--drift-pace` | 1 | how fast the nebula's time runs; 2 doubles it (flashes keep their own speed) |
+| `--drift-cycle` | 96 | seconds from the dark to the height and back to the dark (at least 24) |
+| `--drift-swell` | 1 | how much the gas and its light grow at the height; 0 keeps their size |
+| `--drift-flashes` | 1 | how bright the flashes are; 0 leaves them out (and does not load `flashes.avif`) |
+| `--drift-stars` | 1 | how many stars twinkle; 0 leaves them out. Each is a layer: more cost more on every beat |
+| `--drift-core-x`, `--drift-core-y`, `--drift-zoom` | as before | where the core appears and how close the view is |
+
+The shape of the cycle (shares for rising, height and receding, the growth, the fade of gas-a,
+the flash's flicker, the ripple's step) is in the constants at the top of each section of
+`drift.js`.
+
+### The pictures
+
+All by `tools/render-nebula.mjs` (a changed copy of the site's script; plain Node, needs `cwebp`
+and `avifenc`, runs in about 10 s): `node tools/render-nebula.mjs` writes into
+`site/shared/drift/`, `--preview DIR` also writes PNG previews (rest, half, height, every flash
+at once, one flash, the flash atlas, and grey maps of the lit gas and its billows), `--half`
+renders a quick half-size preview only.
+
+| picture | size | what it is |
+| --- | --- | --- |
+| `deep.webp` | 2.4 kB | the same glow far behind, at 62% of the first design's brightness: the rest is darker |
+| `stars.webp` | 36.6 kB | 2,300 stars instead of 1,100, finer |
+| `gas-a.avif` | 20.9 kB | the gas at rest (`REST`) |
+| `gas-b.avif` | 37.9 kB | the whole height: the blue light (`BLOOM`, drawn 7% larger than the gas, as the first version grew it), gas-a, and the gas at its height (`PEAK`) over them. Encoded at quality 62 instead of 68, which keeps all the pictures under 140 kB and loses 0.19 of a level on average (0.17 at 68) |
+| `flashes.avif` | 16.7 kB | 10 cells of 256 px, the lit threads at 10 places, stretched along the bank |
+| `dust.avif` | 22.9 kB | unchanged |
+| **all** | **137.4 kB** | the first version had 138.1 kB (with `bloom.avif`, now gone); the first visit is about 241 kB with the font, page, styles, script and the logo (the checks allow 250 kB); with less motion 163 kB |
+
+Both gas states come from one shape of the gas, so one turns into the other without a seam. The
+flash places are chosen by the script (lit threads, not already the brightest gas, a few in the
+strip a phone shows) and printed; they are copied into `SITES` in `drift.js`. If the gas is drawn
+again, copy them again. Only `gas-b.avif` changed when it was made light: the other five pictures
+are byte for byte the same.
+
+### Made light (2026-12-18)
+
+#### Why it was heavy
+
+Measured in headless Chrome (the same Chrome, on the M1 Pro's own graphics chip through Metal),
+against the first design ("current"):
+
+1. **The blue light was rasterized again on every beat at common window sizes.** `bloom.avif`
+   was a layer with a scale of its own (it grew 7% more than the gas) that changed on every beat
+   while the nebula rose or receded, 74 s of each 96 s. At 1512 x 982 and 1728 x 1117 at ratio 2
+   (the MacBook Pro's usual windows) and on a 390 x 844 phone at ratio 3, Chrome drew that
+   window-sized layer again each time: about 40 raster tasks a second on the desktop sizes,
+   45 to 75 on the phone (2,245 in 30 s while rising), done in the GPU process. At 1440 x 900 and
+   2560 x 1440 it did not, which is why the first checks (at 1440 x 900) missed it. The pictures
+   that only share the box's scale (gas-a, gas-b, dust) were never rasterized again. This is the
+   likeliest cause of what the owner saw: the GPU process busy all the time.
+2. **Twice the layers.** 222 composited layers at 1440 x 900 against 129 (199 twinkling stars
+   against 118, ten flashes, the light), 74 against 41 on the phone. The browser's work on every
+   beat grows with the number of layers: without twinkling stars the first version's renderer
+   used 8.0 ms of thread time a second and its GPU process 6.3; with its 199 stars 19.1 and 10.4;
+   with 80 stars 9.0 and 6.8 (at the height, 1440 x 900, ratio 2).
+3. **Six window-sized pictures drawn** while the blue light showed, against five.
+
+What it was not: frames were drawn only on the beat (4 a second) in every design and every
+moment; nothing was painted again while it moved; no picture is larger than the window needs
+(the gas pictures are 2,000 px wide and drawn 3,168 px wide at 1440 x 900 at ratio 2, and 4,458
+on the phone, so they are enlarged, never shrunk); and the growth of the box does not make Chrome
+rasterize its pictures again (traced: one raster task in 10 s while it grew, a flash lit for the
+first time).
+
+#### What changed
+
+* The blue light is drawn into gas-b, and gas-b holds the whole height (light, gas at rest, gas
+  at its height). No layer has a scale of its own any more, so nothing is rasterized again.
+  gas-a fades out as gas-b fades in, so one picture of gas is drawn at rest and at the height
+  (four window-sized pictures then, five while rising or receding; current always draws five).
+* 81 twinkling stars instead of 199 at 1440 x 900, 21 instead of 51 on the phone (one per
+  16,000 px² instead of 6,500, at most 100 instead of 240). The dense field that stands still is
+  unchanged.
+* The still picture for less motion needs two pictures fewer (gas-b holds the height).
+* `bloom.avif` is gone; gas-b is 37.9 kB. Everything else is as it was.
+
+#### Measured
+
+Headless Chrome, a fresh profile for each run, `?motion=always` from the start (the rise) or with
+`?at=38` (the height and the start of the fall), 30 s each, two rounds interleaved for the
+processor figures (their mean), one more run for layers, raster and memory. "Thread ms/s" is the
+processor time the process's threads used per second, from the trace (steadier than `ps` while
+the Mac is in use); `ps` gives the whole process, in per cent of one core. The GPU memory is
+Chrome's own count in the GPU process (textures and caches; it moves with Chrome's caches).
+
+| window, moment | design | frames/s | GPU process % (ps) | renderer % (ps) | GPU process thread ms/s | renderer thread ms/s | layers | window-sized pictures drawn | raster tasks in 30 s | GPU memory MB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1440 x 900 @2, rise | first finale | 4.0 | 2.2 | 3.3 | 13.4 | 24.1 | 222 | 6 | 109 | 168 |
+| | **light** | 4.0 | 1.6 | 2.0 | 9.8 | 12.7 | 103 | 5 | 40 | 157 |
+| | current | 4.0 | 1.5 | 1.9 | 8.8 | 12.0 | 129 | 5 | 24 | 151 |
+| 1440 x 900 @2, height | first finale | 4.0 | 1.8 | 2.4 | 10.8 | 17.0 | 222 | 6 | 112 | 157 |
+| | **light** | 4.0 | 1.6 | 2.0 | 9.7 | 12.6 | 103 | 4–5 | 62 | 197 |
+| | current | 4.0 | 1.3 | 1.8 | 7.5 | 11.1 | 129 | 5 | 24 | 150 |
+| 390 x 844 @3, rise | first finale | 4.0 | 3.0 | 2.3 | 16.6 | 13.1 | 74 | 6 | 2,245 | 302 |
+| | **light** | 4.0 | 1.3 | 1.8 | 7.9 | 9.8 | 43 | 5 | 15 | 130 |
+| | current | 4.0 | 1.3 | 1.9 | 8.2 | 9.8 | 41 | 5 | 21 | 235 |
+| 390 x 844 @3, height | first finale | 4.0 | 2.3 | 1.8 | 13.0 | 10.8 | 74 | 6 | 1,338 | 249 |
+| | **light** | 4.0 | 1.0 | 1.5 | 5.9 | 7.7 | 43 | 4–5 | 23 | 128 |
+| | current | 4.0 | 1.0 | 1.5 | 6.7 | 7.6 | 41 | 5 | 21 | 235 |
+
+At 1728 x 1117 at ratio 2 (a MacBook Pro 16" window, where the first version rasterized the blue
+light again on every beat), from the start, 30 s, one round:
+
+| design | frames/s | GPU process % (ps) | renderer % (ps) | GPU process thread ms/s | renderer thread ms/s | twinkling stars |
+| --- | --- | --- | --- | --- | --- | --- |
+| first finale | 4.0 | 2.7 | 2.5 | 14.9 | 15.2 | 240 |
+| **light** | 4.0 | 1.0 | 1.1 | 5.3 | 6.0 | 100 |
+| current | 4.0 | 1.1 | 1.5 | 6.6 | 9.3 | 140 |
+
+The raster tasks of the light version and of current are almost all one-offs: a star rasterized
+once when it first comes out, a flash when it is first lit. No paint and at most two image
+decodes in any run. No console message and no failed request in any run (current's preview
+folder lacks the favicons, which is not the design). The rounds differed by up to 50% (the Mac
+was in use), so differences of a millisecond or two between the light version and current are
+within the noise; the first version's raster storm and layer count are not.
+
+#### What of the look changed
+
+* At the height, at rest and in between it is the same picture: shot at the same moments as the
+  first version, the height differs by 0.23 of a level on average (0.02% of the pixels by more
+  than 4, which are the twinkling stars), the rest by 0.01.
+* The blue light no longer lags the gas by 3.4 s or grows on its own, so while rising and
+  receding the core is a little bluer early and a little less blue late: 0.6 of a level on
+  average at 20 s and 70 s. Side by side the two cannot be told apart by eye.
+* Fewer stars twinkle (81 instead of 199 on a desktop, 21 instead of 51 on a phone); the dense
+  field that stands still is the same. On the phone a few fewer bright points show in the dark
+  below the cloud.
+* The still picture for less motion draws the light 7% larger, as the moving height does (the
+  first version's still picture drew it at its first size): 0.4 of a level on average.
+
+#### Not measured, and what is left
+
+* The graphics card's own time in a visible window on the owner's Mac, and Chrome's processor
+  use there: the headless figures are an indication. The owner's 50% (GPU process) and 35%
+  (renderer) were not reproduced in headless at 1440 x 900; the raster storm at 1512 x 982 and
+  1728 x 1117 is the measured candidate for it, and it is gone.
+* Left: at some window sizes (2560 x 1440 here) a lit flash is rasterized again while the box
+  grows, about 12 small raster tasks over the few seconds a faint flash shows while rising, as in
+  the first version. A `will-change: transform` hint on the flashes did not change it.
 
 ## Fonts and licences
 
@@ -250,7 +396,7 @@ and `avifenc` on the PATH to compress them). The page does not load this script.
 node tools/render-nebula.mjs --preview some/folder
 ```
 
-It takes about 35 seconds, writes the five pictures into `drift/`, prints their sizes and
+It writes the six pictures into `site/shared/drift/`, prints their sizes and
 writes two previews (at rest, and half a minute later). The settings are at the top of the
 file: the seed, where the core sits, where the bank of gas runs, how puffy or thread-like the
 gas is, how much of the picture the dust covers. If the core is moved, change the two numbers
