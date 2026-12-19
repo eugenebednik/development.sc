@@ -49,6 +49,8 @@ const card = ({ title, line }) => `<!doctype html><html lang="en"><head><meta ch
   .title + .lead { margin-top: 28px; }
   .trademarks { max-width: 640px; margin-top: 52px; font-size: 17px; line-height: 1.45; color: var(--ash); }
   .mark { position: absolute; right: 64px; bottom: 60px; width: 136px; height: 136px; }
+  /* The nebula at its height, as drift.css shows it to visitors who ask for less motion. */
+  .drift { background-image: url("${shared}/drift/dust.avif"), url("${shared}/drift/gas-b.avif"), url("${shared}/drift/stars.webp"), url("${shared}/drift/stars.webp"), url("${shared}/drift/deep.webp"); }
 </style></head><body><div class="drift"></div>
 <div class="ground"><main class="roll"><header class="pair"><div class="pair__text">
 <h1 class="title">${title}</h1><p class="lead">${line}</p>
