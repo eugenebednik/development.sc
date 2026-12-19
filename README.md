@@ -14,7 +14,7 @@ The pages of `blackbox.development.sc` are not made here: they are the built sit
 | --- | --- |
 | `site/home/` | the pages of `development.sc` |
 | `site/mcp/` | everything `blackbox.development.sc` serves: the built site of sc-blackbox-mcp, copied by `tools/sync-mcp-site.mjs`. Never changed by hand |
-| `site/shared/` | the home page's look: `site.css`, the moving background (`drift/`), the typeface (`fonts/`) and the "page not found" page; and the icons (`icons/`), which both names serve |
+| `site/shared/` | the home page's look: `site.css`, the moving background (`drift/`), the typeface (`fonts/`) and the "page not found" page; the icons (`icons/`) and the "Made by the Community" logo (`community/`), which both names serve |
 | `Caddyfile` | the web server's settings: which folder answers which name, headers, redirects |
 | `Dockerfile` | builds the image that Fly runs |
 | `fly.toml` | the Fly settings |
@@ -22,6 +22,7 @@ The pages of `blackbox.development.sc` are not made here: they are the built sit
 | `.github/` | what GitHub runs: checks, releases, the daily look at the live site |
 | `tools/render-nebula.mjs` | draws the nebula's pictures again (only needed to change the nebula) |
 | `tools/render-share-pictures.mjs` | draws the picture shown when a link to the home page is shared (`share.jpg`) and the icon files; run it again when the home page's name, its first line or the look changes |
+| `tools/copy-community-logo.mjs` | makes the site's copies of the "Made by the Community" logo from Star Citizen's Fankit (only needed when CIG publishes a new Fankit) |
 | `tools/sync-mcp-site.mjs` | copies the built site of sc-blackbox-mcp into `site/mcp/` |
 | `tools/mcp-site-source.txt` | where `site/mcp/` comes from: the commit, the date, a fingerprint of the files. The tool writes it |
 | `NOTES.md` | notes on the design: its settings, what was measured, how to add a project |

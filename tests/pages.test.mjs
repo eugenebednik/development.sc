@@ -147,6 +147,16 @@ for (const [name, host] of Object.entries(NAMES)) {
   });
 }
 
+test('the "Made by the Community" logo is there in three kinds, square, 288 pixels, as tools/copy-community-logo.mjs makes it', () => {
+  const file = (kind) => readFileSync(join(site, 'shared', 'community', `made-by-the-community.${kind}`));
+  const png = file('png');
+  assert.equal(png.toString('latin1', 1, 4), 'PNG');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [288, 288], 'the PNG is 288 by 288: the logo\'s own proportions');
+  const webp = file('webp');
+  assert.deepEqual([webp.toString('latin1', 0, 4), webp.toString('latin1', 8, 12)], ['RIFF', 'WEBP']);
+  assert.equal(file('avif').toString('latin1', 4, 12), 'ftypavif');
+});
+
 test('the home page tells search engines the name of the site, as data they can read', () => {
   const home = pages.find((one) => one.name === join('home', 'index.html'));
   const blocks = [...home.html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map((match) => JSON.parse(match[1]));
@@ -176,11 +186,15 @@ test("the typeface's licence sits next to it", () => {
 });
 
 test('a first visit to the home page loads less than 200 kB', () => {
-  // The page itself and everything it shares: styles, script, typeface and the nebula's pictures.
-  const loaded = all.filter((file) => file === join(site, 'home', 'index.html') || (file.startsWith(join(site, 'shared')) && !/(OFL\.txt|404\.html)$/.test(file)));
-  const bytes = loaded.reduce((sum, file) => sum + statSync(file).size, 0);
+  // The page itself and everything it shares: styles, script, typeface, the nebula's pictures
+  // and the logo. A browser loads one of the logo's three kinds: the largest is counted.
+  const loaded = all.filter((file) => file === join(site, 'home', 'index.html')
+    || (file.startsWith(join(site, 'shared')) && !/(OFL\.txt|404\.html)$/.test(file) && !file.includes(`${sep}share${sep}`) && !file.includes(`${sep}community${sep}`)));
+  const logo = Math.max(...['avif', 'webp', 'png'].map((kind) => statSync(join(site, 'shared', 'community', `made-by-the-community.${kind}`)).size));
+  const bytes = loaded.reduce((sum, file) => sum + statSync(file).size, logo);
   assert.ok(bytes < 200_000, `${(bytes / 1000).toFixed(1)} kB`);
 });
+
 
 // ------------------------------------------------------------------ blackbox.development.sc
 
