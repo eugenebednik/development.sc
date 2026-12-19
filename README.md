@@ -127,6 +127,12 @@ GitHub does them (`.github/workflows/`):
   the live site (`ci`, jobs `test` and `deploy`). A change that fails a check is not released.
 * **Once a day:** the server checks against the live site (`live`). It also looks at the
   certificates. GitHub sends an e-mail when it fails.
+* **Once a day:** `main` is released again (`ci`), so that the facts on the front page of
+  blackbox.development.sc (`tools/fill-facts.mjs`) stay fresh.
+* **Once an hour:** `refresh` asks GitHub and OpenSSF Best Practices whether SC Blackbox has a
+  newer release or a new badge level than the live front page shows
+  (`tools/facts-changed.mjs`). Only then does it start `ci`, which releases the site again. The
+  programs learn of a new release from the live site, so it reaches them within the hour.
 * **Once a month:** Dependabot opens one pull request for the build steps and one for the web
   server's image, when there is something newer.
 
