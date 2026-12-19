@@ -157,6 +157,12 @@ test('the home page tells search engines the name of the site, as data they can 
   assert.equal(blocks[0].url, 'https://development.sc/');
 });
 
+test('the home page sends a visitor to the setup instructions, and names the source code', () => {
+  const home = pages.find((one) => one.name === join('home', 'index.html'));
+  assert.ok(home.html.includes('<a class="go" href="https://mcp.development.sc">'), 'the button to mcp.development.sc');
+  assert.match(home.html, /<footer\b[\s\S]*<a href="https:\/\/github\.com\/eugenebednik\/sc-blackbox-mcp">Source code on GitHub<\/a>[\s\S]*<\/footer>/, 'the link to the source code, in the footer');
+});
+
 test('the icons are there: one that scales, one for old browsers, one for a phone\'s home screen', () => {
   for (const address of ICONS) assert.ok(existsSync(join(site, 'shared', 'icons', address.slice(1))), address);
   const ico = readFileSync(join(site, 'shared', 'icons', 'favicon.ico'));
