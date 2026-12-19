@@ -203,14 +203,15 @@ test("the typeface's licence sits next to it", () => {
   assert.ok(existsSync(join(site, 'shared', 'fonts', 'OFL.txt')));
 });
 
-test('a first visit to the home page loads less than 200 kB', () => {
+test('a first visit to the home page loads less than 250 kB', () => {
   // The page itself and everything it shares: styles, script, typeface, the nebula's pictures
   // and the logo. A browser loads one of the logo's three kinds: the largest is counted.
+  // 250 kB since the finale nebula (2026-12-18): its flashes and denser stars add 41 kB.
   const loaded = all.filter((file) => file === join(site, 'home', 'index.html')
     || (file.startsWith(join(site, 'shared')) && !/(OFL\.txt|404\.html)$/.test(file) && !file.includes(`${sep}share${sep}`) && !file.includes(`${sep}community${sep}`)));
   const logo = Math.max(...['avif', 'webp', 'png'].map((kind) => statSync(join(site, 'shared', 'community', `made-by-the-community.${kind}`)).size));
   const bytes = loaded.reduce((sum, file) => sum + statSync(file).size, logo);
-  assert.ok(bytes < 200_000, `${(bytes / 1000).toFixed(1)} kB`);
+  assert.ok(bytes < 250_000, `${(bytes / 1000).toFixed(1)} kB`);
 });
 
 test('the legal page says how to get in touch and where the licences are, on GitHub', () => {

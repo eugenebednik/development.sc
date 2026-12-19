@@ -1,12 +1,13 @@
 /*
-  drift: a nebula behind the page that moves in steps.
+  drift, the finale: a nebula behind the page that glows up from the dark and recedes, in steps.
 
   Use on a page:
     <link rel="stylesheet" href="drift/drift.css">
     <div class="drift" aria-hidden="true"></div>        (first thing in <body>)
     <script src="drift/drift.js" defer></script>
 
-  This file alone gives the still picture. drift.js starts the motion and lets it rest.
+  This file alone gives the still picture: the nebula at rest, or at its height for people who
+  ask for less motion. drift.js starts the motion and lets it rest.
   The page can set these custom properties on :root; each has a value of its own here:
 
     --drift-ground   the colour under the pictures
@@ -14,19 +15,26 @@
     --drift-core-y   where it appears, from the top of the window (a length)
     --drift-zoom     1 covers the window with a little to spare; more shows a closer view
     --drift-veil     an optional shade laid over the picture (a gradient)
-    --drift-beat, --drift-reach, --drift-pace, --drift-stars   read by drift.js
+    --drift-beat, --drift-reach, --drift-pace, --drift-stars, --drift-cycle, --drift-swell,
+    --drift-flashes   read by drift.js
 */
 
 .drift {
   /* The pictures are 4:3. This width covers any window and leaves a margin for the drift. */
   --_w: calc(max(110vw, 146.67vh) * var(--drift-zoom, 1));
   --_h: calc(var(--_w) * 0.75);
-  /* The margin the layers need on every side for their travel (see the distances in drift.js). */
+  /* The margin the layers need on every side for their travel (see the distances in drift.js).
+     The gas only grows from its core, which never uncovers an edge. */
   --_m: calc(var(--_w) * 0.026);
   /* The core is at 72% and 30% of the picture. The picture is placed so that the core appears
      where the page wants it, but never so far that an edge of the picture could show. */
   --_x: clamp(100vw - var(--_w) + var(--_m), var(--drift-core-x, 72vw) - var(--_w) * 0.72, 0px - var(--_m));
   --_y: clamp(100vh - var(--_h) + var(--_m), var(--drift-core-y, 30vh) - var(--_h) * 0.3, 0px - var(--_m));
+  /* Many fine stars: the tile of stars is laid twice, the second time smaller and shifted, so
+     the field is twice as dense and finer without a second picture. */
+  --_stars: url("stars.webp"), url("stars.webp");
+  --_stars-size: 1600px 1000px, 1100px 687.5px;
+  --_stars-at: 0 0, 377px 211px;
 
   position: fixed;
   inset: 0 0 auto;
@@ -36,11 +44,11 @@
   pointer-events: none;
   contain: strict;
   background-color: var(--drift-ground, #05070a);
-  /* The still picture, front to back: dust, gas, stars, the deep field. */
-  background-image: url("dust.avif"), url("gas-a.avif"), url("stars.webp"), url("deep.webp");
-  background-repeat: no-repeat, no-repeat, repeat, no-repeat;
-  background-size: var(--_w) var(--_h), var(--_w) var(--_h), 1600px 1000px, var(--_w) var(--_h);
-  background-position: var(--_x) var(--_y), var(--_x) var(--_y), 0 0, var(--_x) var(--_y);
+  /* The still picture, front to back: dust, the gas at rest, stars, the deep field. */
+  background-image: url("dust.avif"), url("gas-a.avif"), var(--_stars), url("deep.webp");
+  background-repeat: no-repeat, no-repeat, repeat, repeat, no-repeat;
+  background-size: var(--_w) var(--_h), var(--_w) var(--_h), var(--_stars-size), var(--_w) var(--_h);
+  background-position: var(--_x) var(--_y), var(--_x) var(--_y), var(--_stars-at), var(--_x) var(--_y);
 }
 
 /* The large viewport does not change when a phone's address bar slides away. */
@@ -52,15 +60,27 @@
   }
 }
 
+/* Less motion: the still picture shows the nebula at its height instead. gas-b holds the whole
+   height: the blue light, the gas at rest and the gas at its height. */
+@media (prefers-reduced-motion: reduce) {
+  .drift {
+    background-image: url("dust.avif"), url("gas-b.avif"), var(--_stars), url("deep.webp");
+    background-repeat: no-repeat, no-repeat, repeat, repeat, no-repeat;
+    background-size: var(--_w) var(--_h), var(--_w) var(--_h), var(--_stars-size), var(--_w) var(--_h);
+    background-position: var(--_x) var(--_y), var(--_x) var(--_y), var(--_stars-at), var(--_x) var(--_y);
+  }
+}
+
 /* Once drift.js has put the gas and the dust into layers of their own, the still copies go. */
 .drift[data-drift="layers"] {
-  background-image: url("stars.webp"), url("deep.webp");
-  background-repeat: repeat, no-repeat;
-  background-size: 1600px 1000px, var(--_w) var(--_h);
-  background-position: 0 0, var(--_x) var(--_y);
+  background-image: var(--_stars), url("deep.webp");
+  background-repeat: repeat, repeat, no-repeat;
+  background-size: var(--_stars-size), var(--_w) var(--_h);
+  background-position: var(--_stars-at), var(--_x) var(--_y);
 }
 
 /* The layers drift.js adds. They lie exactly where the still copies lay. */
+.drift__gas,
 .drift > img {
   position: absolute;
   left: var(--_x);
@@ -68,7 +88,34 @@
   width: var(--_w);
   height: var(--_h);
   max-width: none;
+  will-change: transform;
+}
+
+/* The box that carries the gas at rest, the whole height and the flashes. It grows from the core,
+   so the gas swells around it. Its pictures keep their raster when it grows: the browser draws an
+   <img> layer from the picture itself and only scales it. */
+.drift__gas {
+  transform-origin: 72% 30%;
+}
+
+.drift__gas > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
   will-change: transform, opacity;
+}
+
+/* A flash: one cell of flashes.avif, laid over the gas it lights. Each is a small layer of its
+   own, so a change of its brightness repaints nothing. */
+.drift__flash {
+  position: absolute;
+  background-image: url("flashes.avif");
+  background-repeat: no-repeat;
+  background-size: 500% 200%;
+  opacity: 0;
+  will-change: opacity;
 }
 
 /* The stars drift.js adds: single points that twinkle on the beat. They lie in front of the

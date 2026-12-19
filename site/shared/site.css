@@ -54,6 +54,9 @@
   --drift-reach: 1;           /* how far the layers travel; 0.5 halves it */
   --drift-pace: 1;            /* how fast; 2 doubles it */
   --drift-stars: 1;           /* how many stars twinkle; 0.5 halves them, 0 leaves them out */
+  --drift-cycle: 96;          /* seconds from the dark to the height and back to the dark */
+  --drift-swell: 1;           /* how much the gas grows at its height; 0 keeps its size */
+  --drift-flashes: 1;         /* how bright the blue flashes are; 0 leaves them out */
   --drift-core-x: 68vw;       /* where the bright core appears, from the left of the window */
   --drift-core-y: 12vh;       /* and from the top: above the title */
   --drift-zoom: 1;            /* 1 covers the window; more is a closer view with more room to place it */

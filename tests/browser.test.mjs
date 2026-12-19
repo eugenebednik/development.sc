@@ -162,7 +162,7 @@ for (const page of PAGES) {
         widest: document.documentElement.scrollWidth,
         window: window.innerWidth,
         stars: [...document.querySelectorAll('.drift__stars > i')].map((star) => Number(star.style.opacity)),
-        layers: document.querySelectorAll('.drift > img').length,
+        layers: document.querySelectorAll('.drift img').length,
         notice: parseFloat(getComputedStyle(document.querySelector('.foot .notice')).fontSize),
         logo: (() => {
           const logo = document.querySelector('.foot__mark img');
@@ -210,7 +210,7 @@ test('a visitor who asked their device for less motion gets the still picture', 
   const facts = JSON.parse(await evaluate(`JSON.stringify({
     state: document.querySelector('.drift')?.getAttribute('data-drift'),
     stars: document.querySelectorAll('.drift__stars > i').length,
-    picture: getComputedStyle(document.querySelector('.drift')).backgroundImage.includes('gas-a.avif'),
+    picture: /gas-[ab]\.avif/.test(getComputedStyle(document.querySelector('.drift')).backgroundImage),
     heading: document.querySelector('h1')?.textContent,
   })`));
   assert.notEqual(facts.state, 'layers', 'no moving layers were built');
@@ -229,7 +229,7 @@ for (const size of SIZES.filter((one) => one.width >= 390)) {
     const facts = JSON.parse(await evaluate(`JSON.stringify({
       heading: document.querySelector('h1')?.textContent,
       button: document.querySelector('button.copy')?.textContent,
-      layers: document.querySelectorAll('.drift > img').length,
+      layers: document.querySelectorAll('.drift img').length,
       stars: document.querySelectorAll('.drift__stars > i').length,
       widest: document.documentElement.scrollWidth,
       window: window.innerWidth,
