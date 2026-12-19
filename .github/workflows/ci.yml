@@ -71,6 +71,10 @@ jobs:
         run: node tools/fill-facts.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      # Cloudflare adds its script to the pages of development.sc by itself; blackbox. does
+      # not pass through Cloudflare, so its pages get it here.
+      - name: Add Cloudflare Web Analytics to the pages of blackbox.development.sc
+        run: node tools/add-analytics.mjs
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
       - name: Release to Fly
         run: flyctl deploy --remote-only --ha=false

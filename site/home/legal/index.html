@@ -36,7 +36,7 @@
       <header class="pair">
         <div class="pair__text">
           <h1 class="title">Legal and privacy</h1>
-          <p class="lead"><span class="lead__line">No cookies, no analytics, no ads, nothing for sale.</span> <span class="lead__line">The details are below.</span></p>
+          <p class="lead"><span class="lead__line">No cookies, no ads, nothing for sale.</span> <span class="lead__line">Visits are counted without personal data.</span> <span class="lead__line">The details are below.</span></p>
           <p class="quiet">Last updated on <time datetime="2026-12-18">18 December 2026</time>.</p>
         </div>
       </header>
@@ -85,7 +85,9 @@
       <section class="pair" aria-labelledby="privacy">
         <h2 class="pair__name" id="privacy">Privacy</h2>
         <div class="pair__text">
-          <p>development.sc and blackbox.development.sc set no cookies and have no analytics, no tracker and no ads. Their pages load files from the site's own server only: the security policy that every page is sent with tells your browser so, and the browser holds to it. The server's settings are public, in the <a href="https://github.com/eugenebednik/development.sc/blob/main/Caddyfile">site's repository</a>.</p>
+          <p>development.sc and blackbox.development.sc set no cookies and show no ads.</p>
+          <p>They count visits with <a href="https://developers.cloudflare.com/web-analytics/about/">Cloudflare Web Analytics</a>. When a page opens, a small script from Cloudflare measures how quickly it loaded and tells Cloudflare which page it was. Cloudflare then shows the site's owner totals: pages, the sites visitors came from, countries, and kinds of browser, system and device. Cloudflare says it collects no personal data, keeps nothing in your browser for it, such as a cookie, and does not follow visitors from one site to another. It leaves out the part of an address after a "?". A browser that blocks the script is not counted.</p>
+          <p>Apart from that script, the pages load files from the site's own server only: the security policy that every page is sent with tells your browser so, and the browser holds to it. The server's settings are public, in the <a href="https://github.com/eugenebednik/development.sc/blob/main/Caddyfile">site's repository</a>.</p>
           <p>That server keeps no log of visits.</p>
           <p>On its way, each request passes through the companies that carry the site. They see what any web host sees: your network address, the page asked for, and what your browser sends with it. The site runs on Fly.io, and development.sc also passes through Cloudflare. Both may keep technical records of requests, under their own privacy policies: <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's</a> and <a href="https://fly.io/legal/privacy-policy/">Fly.io's</a>. Cloudflare also asks browsers to tell it when development.sc fails to load.</p>
           <p>SC Blackbox runs on your own computer, and sends nothing to this site.</p>

@@ -260,6 +260,8 @@ gas is, how much of the picture the dust covers. If the core is moved, change th
 
 * No request leaves the page: 12 requests (2026-12-18, with the logo), all to the page's own
   server, plus inline `data:` pictures (grain). No cookies, no storage, nothing in the console.
+  Since the site counts visits (README.md), Cloudflare Web Analytics adds two: its script, and
+  one report to Cloudflare.
 * Page weight: 146.6 kB as files with the stars and the blues (138.7 kB before them; the compressed weight was not measured again).
   With the logo and the longer notice, 170.2 kB as a browser loads it (AVIF); the checks count
   the largest of the logo's three files, 190.2 kB.

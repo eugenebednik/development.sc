@@ -174,6 +174,11 @@ https://development.sc and https://blackbox.development.sc and look at both, on 
 * The legal page (`https://development.sc/legal/`) says what the site does with a visit. When the
   site changes what it sends, keeps or loads (a log, a cookie, a script, a new company in front
   of it), change that page in the same pull request, and its date.
+* Visits are counted with Cloudflare Web Analytics, and only with it. Cloudflare adds its script
+  to the pages of `development.sc` and `www` by itself (its "automatic setup"); the deploy adds
+  the same script to the pages of `blackbox.development.sc` with `tools/add-analytics.mjs`, whose
+  token is public: every page carries it. The security policy lets in that one script and its
+  reports, and nothing else from another server.
 * Whatever moves must stay light on the graphics card: see "The beat" in `NOTES.md` before
   changing the background.
 * `blackbox.development.sc` is read by AI agents. Its DNS record stays "DNS only" at Cloudflare, and

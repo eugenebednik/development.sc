@@ -20,6 +20,9 @@ node --test tests/pages.test.mjs
 step "The facts of the front page of blackbox.development.sc are read and written as agreed"
 node --test tests/facts.test.mjs
 
+step "Cloudflare Web Analytics goes into the pages of blackbox.development.sc as agreed"
+node --test tests/analytics.test.mjs
+
 step "The pages are valid HTML"
 # Every page that is served as a page. The pages of the skill itself (tools/mcp-site-source.txt,
 # "own page") are files of the skill that blackbox.development.sc sends as text, never as pages:
