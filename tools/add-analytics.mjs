@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
  * The site's token of Cloudflare Web Analytics. It is not a secret: it names the site to
  * Cloudflare, opens nothing, and every visitor's browser receives it with each page.
  */
-export const TOKEN = '';
+export const TOKEN = '2a76c03ea6824fd7a7be577fb99566ae';
 
 /** The script Cloudflare asks a page to load, and where it sends its counts. */
 export const BEACON = 'https://static.cloudflareinsights.com/beacon.min.js';
