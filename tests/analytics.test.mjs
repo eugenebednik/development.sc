@@ -12,7 +12,7 @@ const PAGE = '<!doctype html>\n<html lang="en">\n<head></head>\n<body>\n  <main>
 test('the script goes in once, just before </body>', () => {
   const once = addTo(PAGE, FAKE);
   assert.equal(once.split(BEACON).length, 2, 'one script');
-  assert.match(once, new RegExp(`<script defer src="${BEACON.replace(/\./g, '\\.')}" data-cf-beacon='\\{"token": "${FAKE}"\\}'></script>\\n</body>`));
+  assert.match(once, new RegExp(`<script type="module" src="${BEACON.replace(/\./g, '\\.')}" data-cf-beacon='\\{"token": "${FAKE}"\\}'></script>\\n</body>`));
   assert.equal(addTo(once, FAKE), once, 'a page that has it already is left as it is');
 });
 

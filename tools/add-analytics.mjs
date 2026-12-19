@@ -15,10 +15,12 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * The site's token of Cloudflare Web Analytics. It is not a secret: it names the site to
- * Cloudflare, opens nothing, and every visitor's browser receives it with each page.
+ * The token of the site blackbox.development.sc in Cloudflare Web Analytics. It is not a
+ * secret: it names the site to Cloudflare, opens nothing, and every visitor's browser
+ * receives it with each page. It is not the token of development.sc, which Cloudflare adds
+ * itself: Cloudflare takes that one's reports only from pages that pass through it.
  */
-export const TOKEN = '2a76c03ea6824fd7a7be577fb99566ae';
+export const TOKEN = 'e71b05ad89564059840386b060cba252';
 
 /** The script Cloudflare asks a page to load, and where it sends its counts. */
 export const BEACON = 'https://static.cloudflareinsights.com/beacon.min.js';
@@ -32,7 +34,7 @@ export function beaconFor(token) {
   if (!/^[0-9a-f]{32}$/.test(token)) {
     throw new Error(`"${token}" is not a token of Cloudflare Web Analytics: 32 characters, 0-9 and a-f.`);
   }
-  return `<script defer src="${BEACON}" data-cf-beacon='{"token": "${token}"}'></script>`;
+  return `<script type="module" src="${BEACON}" data-cf-beacon='{"token": "${token}"}'></script>`;
 }
 
 /** The page with the script just before </body>. A page that has it already is left as it is. */
