@@ -1,6 +1,8 @@
 // Loads the pages in a real Chrome, at three window sizes, and checks what a visitor gets:
 // nothing fails to load, the browser complains about nothing (the security policy blocks
-// nothing the page needs), nothing is wider than the window, and the background behaves.
+// nothing the page needs), nothing is wider than the window, the background behaves, and the
+// footer shows what Star Citizen's Fankit asks: the notice at 14 px or more, and the "Made by
+// the Community" logo whole, square and unchanged.
 // The front page of blackbox.development.sc, whose look the repository sc-blackbox-mcp builds and
 // checks, is loaded at two sizes: it loads whole, with no complaint, and its copy button works.
 //
@@ -23,6 +25,7 @@ const SIZES = [
 ];
 const PAGES = [
   { name: 'home', host: HOME, path: '/', heading: 'development.sc' },
+  { name: 'legal', host: HOME, path: '/legal/', heading: 'Legal and privacy' },
   { name: 'not-found', host: HOME, path: '/no-such-page', heading: 'Page not found', status: 404 },
 ];
 // The background only moves in the window a person is using. A test browser has no such window,
@@ -160,6 +163,13 @@ for (const page of PAGES) {
         window: window.innerWidth,
         stars: [...document.querySelectorAll('.drift__stars > i')].map((star) => Number(star.style.opacity)),
         layers: document.querySelectorAll('.drift > img').length,
+        notice: parseFloat(getComputedStyle(document.querySelector('.foot .notice')).fontSize),
+        logo: (() => {
+          const logo = document.querySelector('.foot__mark img');
+          const box = logo.getBoundingClientRect();
+          const look = getComputedStyle(logo);
+          return { loaded: logo.complete && logo.naturalWidth === 288, kind: logo.currentSrc.split('.').pop(), width: box.width, height: box.height, opacity: look.opacity, filter: look.filter, visible: box.right <= window.innerWidth && box.left >= 0 };
+        })(),
       })`));
 
       assert.equal(seen.documentStatus, page.status ?? 200, 'the status of the page');
@@ -171,6 +181,12 @@ for (const page of PAGES) {
       assert.ok(facts.layers >= 3, `the nebula's layers are in the page (${facts.layers})`);
       assert.ok(facts.stars.length >= 10, `stars are in the sky (${facts.stars.length})`);
       assert.ok(facts.stars.some((light) => light > 0), 'and some of them are lit');
+      assert.ok(facts.notice >= 14, `the notice is at least 14 px, as the Fankit's 10 pt (${facts.notice} px)`);
+      assert.ok(facts.logo.loaded, 'the logo loaded');
+      assert.equal(facts.logo.kind, 'avif', 'Chrome takes the smallest of its three files');
+      assert.ok(facts.logo.width >= 96 && facts.logo.width === facts.logo.height, `the logo is square and at least 96 px (${facts.logo.width} by ${facts.logo.height})`);
+      assert.deepEqual([facts.logo.opacity, facts.logo.filter], ['1', 'none'], 'the logo is neither faded nor filtered');
+      assert.ok(facts.logo.visible, 'the logo stands inside the window');
     });
   }
 }

@@ -19,12 +19,12 @@
   --size-title: clamp(1.25rem, 0.72rem + 2.1vw, 2.375rem);
   --size-name: 1.375rem;
   --size-text: 1.0625rem;
-  --size-small: 0.8125rem;
+  --size-small: 0.875rem;               /* the notices: at least 14 px, as Star Citizen's Fankit asks (10 pt) */
   --line-title: 1.2;
   --line-text: 1.55;
   --line-small: 1.6;
   --track-title: 0.36em;
-  --track-small: 0.01em;
+  --track-small: 0;
 
   /* Measures */
   --edge: clamp(1.25rem, 5vw, 6rem);    /* the page's side margin */
@@ -36,11 +36,12 @@
   --space-3: 1.5rem;
   --space-4: 3rem;
   --sky: 30vh;                          /* the least room the picture keeps above the title */
-  --roll-height: 40rem;                 /* about the height of the words on a wide window */
+  --roll-height: 42rem;                 /* about the height of the words on a wide window */
   --shade-rise: 8rem;                   /* how far above the title the ground starts to darken */
   --hairline: 1px;
   --focus-ring: 2px;
   --focus-gap: 4px;
+  --mark: 6rem;                         /* the "Made by the Community" logo beside the notice */
 
   /* The ground under the words: how dark it is at the title, under the text, at the bottom */
   --shade-title: 62%;
@@ -174,6 +175,11 @@ a:focus-visible {
   margin-top: var(--space-2);
 }
 
+/* No word left alone on the last line of a paragraph, where the browser can help it. */
+.pair__text p {
+  text-wrap: pretty;
+}
+
 .pair--quiet .pair__name,
 .pair--quiet .pair__text {
   font-size: var(--size-text);
@@ -189,7 +195,7 @@ a:focus-visible {
   line-height: var(--line-title);
   letter-spacing: var(--track-title);
   text-transform: uppercase;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .title + .lead {
@@ -239,26 +245,51 @@ a:focus-visible {
   color: var(--ash);
 }
 
-/* ------------------------------------------------------------------ the foot */
+/* ------------------------------------------------------------------ the foot
 
-.foot .pair__text {
+   Two links, then the notice that Star Citizen's Fankit asks of a fan site, with its logo.
+   The logo is CIG's and is shown as it is: never recoloured, faded, outlined or cropped. */
+
+.foot {
+  color: var(--ash);
+}
+
+.foot > * {
+  max-width: var(--measure);
+}
+
+.foot__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
   padding-top: var(--space-3);
   border-top: var(--hairline) solid color-mix(in srgb, var(--steel) 60%, transparent);
-  color: var(--ash);
 }
 
 .foot a:hover {
   color: var(--silver);
 }
 
+.foot__mark {
+  display: block;
+  margin-top: var(--space-3);
+}
+
+.foot__mark img {
+  display: block;
+  width: var(--mark);
+  height: var(--mark);
+}
+
 .notice {
   font-size: var(--size-small);
   line-height: var(--line-small);
   letter-spacing: var(--track-small);
+  text-wrap: pretty;
 }
 
-.foot .notice + .notice {
-  margin-top: var(--space-1);
+.foot .notice {
+  margin-top: var(--space-2);
 }
 
 /* ------------------------------------------------------------------ wide windows: the axis */
@@ -290,6 +321,28 @@ a:focus-visible {
 
   .pair__text {
     grid-column: 2;
+  }
+
+  /* The logo stands left of the axis, where the names stand, beside the notice. */
+  .foot {
+    --mark: 7rem;
+    align-items: start;
+  }
+
+  .foot__links {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .foot__mark {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    justify-self: end;
+  }
+
+  .foot .notice {
+    grid-column: 2;
+    grid-row: 2;
   }
 
   /* Room enough for each sentence of the lead to have its own line. */

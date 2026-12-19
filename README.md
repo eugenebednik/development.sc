@@ -12,7 +12,7 @@ The pages of `blackbox.development.sc` are not made here: they are the built sit
 
 | path | what it is |
 | --- | --- |
-| `site/home/` | the pages of `development.sc` |
+| `site/home/` | the pages of `development.sc`: the home page, and the legal page in `legal/` |
 | `site/mcp/` | everything `blackbox.development.sc` serves: the built site of sc-blackbox-mcp, copied by `tools/sync-mcp-site.mjs`. Never changed by hand |
 | `site/shared/` | the home page's look: `site.css`, the moving background (`drift/`), the typeface (`fonts/`) and the "page not found" page; the icons (`icons/`) and the "Made by the Community" logo (`community/`), which both names serve |
 | `Caddyfile` | the web server's settings: which folder answers which name, headers, redirects |
@@ -43,10 +43,10 @@ Docker, Node 22 or newer, and Chrome. What it checks:
 
 | file | what it checks |
 | --- | --- |
-| `tests/pages.test.mjs` | what the home page and the "page not found" page must hold: title, description, one main heading, the two notices word for word, nothing the security policy would block, and a first visit under 200 kB. For `site/mcp/`: that it is exactly what the tool copied, that every page says the project is unofficial and has nothing the security policy would block. No file of either holds an e-mail address |
+| `tests/pages.test.mjs` | what the home page, the legal page and the "page not found" page must hold: title, description, one main heading, their own address, the Fankit's notice word for word with the logo beside it and the links in the footer, the tags of a shared link, the sitemap, nothing the security policy would block, and a first visit under 200 kB. The logo's three files and the share picture. For `site/mcp/`: that it is exactly what the tool copied, that every page says the project is unofficial and has nothing the security policy would block. No file of either holds an e-mail address |
 | the W3C's HTML checker | the pages are valid HTML, those of `site/mcp/` too |
-| `tests/server.test.mjs` | what the server answers under each name: pages, shared files and their kinds, the "page not found" page, headers, redirects, robots.txt, that AI assistants get the page. Under `blackbox.development.sc`, everything `site/serving.md` of sc-blackbox-mcp asks: the kind of each file, the headers, `no-cache` with an ETag and a 304, CORS on Markdown and text, 405, the redirects of folders, the same bytes for every reader |
-| `tests/browser.test.mjs` | the pages in a real Chrome at 1440, 390 and 320 pixels: nothing fails to load, the browser complains about nothing, nothing is wider than the window, the stars twinkle, and a visitor who asked for less motion gets the still picture. The front page of `blackbox.development.sc` at 1440 and 390: nothing fails to load, no complaint, and the copy button copies |
+| `tests/server.test.mjs` | what the server answers under each name: pages, the legal page, shared files and their kinds, the "page not found" page, headers, redirects, robots.txt, that AI assistants get the page. Under `blackbox.development.sc`, everything `site/serving.md` of sc-blackbox-mcp asks: the kind of each file, the headers, `no-cache` with an ETag and a 304, CORS on Markdown and text, 405, the redirects of folders, the same bytes for every reader |
+| `tests/browser.test.mjs` | the pages in a real Chrome at 1440, 390 and 320 pixels: nothing fails to load, the browser complains about nothing, nothing is wider than the window, the notice is at least 14 px and the logo is whole, square, at least 96 px and neither faded nor filtered, the stars twinkle, and a visitor who asked for less motion gets the still picture. The front page of `blackbox.development.sc` at 1440 and 390: nothing fails to load, no complaint, and the copy button copies |
 
 When a browser check fails, its screenshots are in `test-output/`.
 
@@ -143,20 +143,31 @@ https://development.sc and https://blackbox.development.sc and look at both, on 
 ## For search engines and shared links
 
 * Each name has a `robots.txt` that lets every robot in and names its `sitemap.xml`. A new page
-  of the home page goes into its sitemap. Those of `blackbox.development.sc` come with its built site.
+  of the home page goes into its sitemap (the checks fail until it does). Those of
+  `blackbox.development.sc` come with its built site.
 * Every page names its own address (`rel="canonical"`), and has a title and a description of its
   own. The home page also gives the site's name as data (`application/ld+json`).
-* A link to the home page shared in a chat or on a social site shows the page's title, one line
-  and `share.jpg` (1200 by 630). The words on the picture are in
+* A link to a page of the home page shared in a chat or on a social site shows the page's title,
+  one line and `https://development.sc/share.jpg` (1200 by 630), with words for those who
+  cannot see it (`og:image:alt` and `twitter:image:alt`). The words on the picture are in
   `tools/render-share-pictures.mjs`. The pages of `blackbox.development.sc` decide for themselves.
 * The icons (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`) are in `site/shared/icons/`
   and are served at the top of both names.
 
 ## Rules of the site
 
-* No person's name, no e-mail address, no game artwork or logo. The two notices in the footer
-  stay on every page of the home page, in their wording; every page of `blackbox.development.sc`
-  says that the project is unofficial and independent.
+* No person's name, no e-mail address, no game artwork. The one thing of CIG's on the site is the
+  "Made by the Community" logo of the official Star Citizen Fankit (19 November 2025), which its
+  Fankit Agreement lets a non-commercial fan site use. It is used as that agreement and its
+  guidelines say: unchanged (never recoloured, faded, outlined, cropped or stretched: only made
+  smaller, by `tools/copy-community-logo.mjs`), and never on a page that sells something.
+* Every page of the home page carries, in its footer, the notice of section 2g of the Fankit
+  Agreement word for word, at 14 px or more (the agreement asks for 10 pt), with the logo beside
+  it and the links to the source code and to the legal page. Every page of
+  `blackbox.development.sc` says that the project is unofficial and independent.
+* The legal page (`https://development.sc/legal/`) says what the site does with a visit. When the
+  site changes what it sends, keeps or loads (a log, a cookie, a script, a new company in front
+  of it), change that page in the same pull request, and its date.
 * Whatever moves must stay light on the graphics card: see "The beat" in `NOTES.md` before
   changing the background.
 * `blackbox.development.sc` is read by AI agents. Its DNS record stays "DNS only" at Cloudflare, and
@@ -169,3 +180,7 @@ https://development.sc and https://blackbox.development.sc and look at both, on 
 * Browsers are told to use https for `development.sc` and `blackbox.development.sc` themselves, not
   for every name under them. An app on a home network may get a name under `development.sc`
   and have no https. Do not add `includeSubDomains` to the header.
+* The Fankit Agreement (section 2k) asks for the address of the fan site, and of every name that
+  redirects to it, to be given to CIG, and given again when one changes: `development.sc`,
+  `www.development.sc`, `blackbox.development.sc` and `mcp.development.sc`. The agreement names
+  where; only the owner sends it.

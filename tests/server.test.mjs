@@ -67,6 +67,9 @@ for (const { host, titled, look } of SITES) {
       'drift/gas-b.avif': 'image/avif',
       'drift/dust.avif': 'image/avif',
       'fonts/jost-latin.woff2': 'font/woff2',
+      'community/made-by-the-community.avif': 'image/avif',
+      'community/made-by-the-community.webp': 'image/webp',
+      'community/made-by-the-community.png': 'image/png',
     };
     for (const [file, kind] of Object.entries(kinds)) {
       const response = await ask(host, base + file);
@@ -179,6 +182,21 @@ for (const { host, titled, look } of SITES) {
     assert.ok(days > 14, `it ends in ${days.toFixed(0)} days, on ${until.toISOString().slice(0, 10)}`);
   });
 }
+
+test(`${HOME}: the legal page answers, and its address without the / is sent on to it`, async () => {
+  const page = await ask(HOME, '/legal/');
+  assert.equal(page.status, 200);
+  assert.match(page.headers['content-type'], /^text\/html; charset=utf-8/);
+  assert.match(page.text, /<h1 class="title">Legal and privacy<\/h1>/);
+  assert.equal(page.headers['cache-control'], 'no-cache');
+  assertSecurityHeaders(page, 'the legal page');
+  const named = [...new Set(page.text.match(/\/assets\/v-[0-9a-z]+\/[^"'\s)]+/g))];
+  assert.ok(named.some((address) => address.endsWith('/fonts/OFL.txt')), 'it links the typeface\'s licence');
+  for (const address of named) assert.equal((await ask(HOME, address)).status, 200, address);
+  const bare = await ask(HOME, '/legal?from=check');
+  assert.ok([301, 308].includes(bare.status), `status ${bare.status}`);
+  assert.ok(['/legal/?from=check', `https://${HOME}/legal/?from=check`].includes(bare.headers.location), `sent on to ${bare.headers.location}`);
+});
 
 test('the two names show different pages', async () => {
   const [home, mcp] = await Promise.all([ask(HOME, '/'), ask(MCP, '/')]);

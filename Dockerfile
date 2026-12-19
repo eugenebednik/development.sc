@@ -9,7 +9,7 @@ COPY site/ /srv/
 # headers) goes on serving an old picture, style or header.
 RUN set -eu; \
     version="$({ find /srv/shared -type f | sort | xargs cat; cat /etc/caddy/Caddyfile; } | sha256sum | cut -c1-10)"; \
-    sed -i "s|/assets/v-dev/|/assets/v-${version}/|g" /srv/home/*.html /srv/shared/*.html; \
+    find /srv/home /srv/shared -name '*.html' -exec sed -i "s|/assets/v-dev/|/assets/v-${version}/|g" {} +; \
     ! grep -r -l "/assets/v-dev/" /srv; \
     caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile; \
     chown -R nobody:nobody /srv

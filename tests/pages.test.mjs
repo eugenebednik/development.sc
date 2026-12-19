@@ -22,9 +22,11 @@ function filesUnder(folder) {
 }
 
 const all = filesUnder(site);
-// The pages of the home page's name: the home page and the "page not found" page.
+// The pages of the home page's name: the home page, the legal page and the "page not found" page.
 const pages = all.filter((file) => file.endsWith('.html') && !isMcp(file)).map((file) => ({ name: relative(site, file), html: readFileSync(file, 'utf8') }));
 const notFound = (page) => page.name === join('shared', '404.html');
+/** The address a page of the home page's name is served at: site/home/legal/index.html -> https://development.sc/legal/ */
+const addressOf = (page) => `https://development.sc/${relative('home', page.name).split(sep).join('/').replace(/index\.html$/, '')}`;
 const attributes = (html, tag, attribute) =>
   [...html.matchAll(new RegExp(`<${tag}\\b[^>]*?\\s${attribute}="([^"]*)"`, 'g'))].map((match) => match[1]);
 
@@ -42,13 +44,13 @@ function jpegSize(bytes) {
   return null;
 }
 
-const NOTICES = [
-  'An unofficial Star Citizen fan project. Not affiliated with, endorsed or supported by Cloud Imperium Games or Roberts Space Industries.',
-  'Star Citizen®, Squadron 42®, Roberts Space Industries® and all game content, names and pictures belong to Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.',
-];
+// The notice that section 2g of Star Citizen's Fankit Agreement asks of a fan site, in its words.
+const NOTICE = 'This site is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd. Star Citizen®, Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved.';
+// The Fankit's "Made by the Community" logo, as the site's copy of it (tools/copy-community-logo.mjs).
+const LOGO = '/assets/v-dev/community/made-by-the-community';
 
-test('there are the home page and a "page not found" page', () => {
-  assert.deepEqual(pages.map((page) => page.name).sort(), [join('home', 'index.html'), join('shared', '404.html')].sort());
+test('there are the home page, the legal page and a "page not found" page', () => {
+  assert.deepEqual(pages.map((page) => page.name).sort(), [join('home', 'index.html'), join('home', 'legal', 'index.html'), join('shared', '404.html')].sort());
 });
 
 for (const page of pages) {
@@ -64,20 +66,29 @@ for (const page of pages) {
     } else {
       const description = page.html.match(/<meta name="description" content="([^"]+)">/)?.[1] ?? '';
       assert.ok(description.length >= 50 && description.length <= 320, `a description of 50 to 320 characters (found ${description.length})`);
-      assert.match(page.html, /<link rel="canonical" href="https:\/\/(mcp\.)?development\.sc\/">/, 'names its own address');
+      assert.ok(page.html.includes(`<link rel="canonical" href="${addressOf(page)}">`), `names its own address, ${addressOf(page)}`);
     }
   });
 
-  test(`${page.name}: carries the two notices, word for word`, () => {
-    for (const notice of NOTICES) {
-      assert.ok(page.html.includes(`<p class="notice">${notice}</p>`), `missing or changed: "${notice.slice(0, 60)}…"`);
-    }
+  test(`${page.name}: its footer carries the Fankit's notice word for word, the logo beside it, and the links`, () => {
+    const footer = page.html.match(/<footer\b[\s\S]*<\/footer>/)?.[0] ?? '';
+    assert.ok(footer.includes(`<p class="notice">${NOTICE}</p>`), 'the notice of the Fankit Agreement, section 2g, unchanged');
+    assert.equal((page.html.match(/class="notice"/g) ?? []).length, 1, 'said once, not twice');
+    assert.ok(footer.includes(`<source srcset="${LOGO}.avif" type="image/avif">`), 'the logo as AVIF');
+    assert.ok(footer.includes(`<source srcset="${LOGO}.webp" type="image/webp">`), 'the logo as WebP');
+    const logo = footer.match(new RegExp(`<img src="${LOGO}\\.png"[^>]*>`))?.[0] ?? '';
+    assert.ok(logo, 'the logo as PNG, for every other browser');
+    assert.match(logo, /\swidth="288" height="288"/, 'its own size, so the page does not jump while it loads');
+    assert.match(logo, /\salt="Made by the Community[^"]+"/, 'words for those who cannot see it');
+    assert.match(footer, /<a href="https:\/\/github\.com\/eugenebednik\/sc-blackbox-mcp">Source code on GitHub<\/a>/, 'the link to the source code');
+    assert.match(footer, /<a href="\/legal\/"( aria-current="page")?>Legal and privacy<\/a>/, 'the link to the legal page');
   });
 
   test(`${page.name}: takes styles, scripts and fonts only from this site, by the address the build fills in`, () => {
     const loaded = [
       ...attributes(page.html, 'script', 'src'),
       ...attributes(page.html, 'img', 'src'),
+      ...attributes(page.html, 'source', 'srcset'),
       ...[...page.html.matchAll(/<link\b[^>]*>/g)].map((match) => match[0]).filter((link) => !/rel="canonical"/.test(link)).map((link) => link.match(/href="([^"]*)"/)?.[1] ?? ''),
     ];
     assert.ok(loaded.length >= 4, 'the style sheets, the script and the font are named');
@@ -117,33 +128,40 @@ test('no file of the site holds an e-mail address', () => {
 });
 
 for (const [name, host] of Object.entries(NAMES)) {
-  const page = pages.find((one) => one.name === join(name, 'index.html'));
-
   test(`${host}: robots.txt lets every robot in and names the sitemap`, () => {
     const robots = readFileSync(join(site, name, 'robots.txt'), 'utf8');
     assert.equal(robots, `User-agent: *\nAllow: /\n\nSitemap: https://${host}/sitemap.xml\n`);
   });
 
-  test(`${host}: the sitemap lists the address the page names as its own`, () => {
+  test(`${host}: the sitemap lists every page, by the address each names as its own`, () => {
     const sitemap = readFileSync(join(site, name, 'sitemap.xml'), 'utf8');
     const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-    assert.deepEqual(listed, [`https://${host}/`]);
-    assert.ok(page.html.includes(`<link rel="canonical" href="https://${host}/">`));
+    assert.deepEqual([...listed].sort(), pages.filter((page) => page.name.startsWith(name + sep)).map(addressOf).sort());
   });
+}
 
-  test(`${host}: a shared link shows a title, a line and a picture of 1200 by 630`, () => {
-    assert.equal(meta(page.html, 'og:url'), `https://${host}/`);
+for (const page of pages.filter((one) => !notFound(one))) {
+  test(`${page.name}: a shared link shows a title, a line and a picture of 1200 by 630`, () => {
+    assert.equal(meta(page.html, 'og:url'), addressOf(page));
     assert.equal(meta(page.html, 'og:type'), 'website');
     assert.equal(meta(page.html, 'og:site_name'), 'development.sc');
     assert.ok((meta(page.html, 'og:title') ?? '').length >= 10, 'a title');
     assert.ok((meta(page.html, 'og:description') ?? '').length >= 40, 'a line of text');
     assert.ok((meta(page.html, 'og:image:alt') ?? '').length >= 20, 'words for those who cannot see the picture');
+    assert.equal(meta(page.html, 'twitter:image:alt'), meta(page.html, 'og:image:alt'), 'the same words for X, which does not read og:image:alt');
     assert.equal(meta(page.html, 'twitter:card'), 'summary_large_image');
-    assert.equal(meta(page.html, 'og:image'), `https://${host}/share.jpg`, 'the picture is named with its whole address');
-    const picture = readFileSync(join(site, name, 'share.jpg'));
-    assert.deepEqual(jpegSize(picture), { width: 1200, height: 630 });
+    assert.equal(meta(page.html, 'og:image'), 'https://development.sc/share.jpg', 'the picture is named with its whole address');
+    assert.equal(meta(page.html, 'og:image:type'), 'image/jpeg');
     assert.deepEqual([meta(page.html, 'og:image:width'), meta(page.html, 'og:image:height')], ['1200', '630']);
-    assert.ok(picture.length < 300_000, `the picture is ${(picture.length / 1000).toFixed(0)} kB`);
+  });
+}
+
+// The share picture of development.sc.
+for (const picture of [join('home', 'share.jpg')]) {
+  test(`${picture}: a JPEG of 1200 by 630, small enough for every chat app`, () => {
+    const bytes = readFileSync(join(site, picture));
+    assert.deepEqual(jpegSize(bytes), { width: 1200, height: 630 });
+    assert.ok(bytes.length < 300_000, `the picture is ${(bytes.length / 1000).toFixed(0)} kB`);
   });
 }
 
@@ -195,6 +213,17 @@ test('a first visit to the home page loads less than 200 kB', () => {
   assert.ok(bytes < 200_000, `${(bytes / 1000).toFixed(1)} kB`);
 });
 
+test('the legal page says how to get in touch and where the licences are, on GitHub', () => {
+  const legal = pages.find((one) => one.name === join('home', 'legal', 'index.html'));
+  for (const address of [
+    'https://github.com/eugenebednik/sc-blackbox-mcp/issues',
+    'https://github.com/eugenebednik/sc-blackbox-mcp/blob/main/SECURITY.md',
+    'https://github.com/eugenebednik/sc-blackbox-mcp/blob/main/LICENSING.md',
+    '/assets/v-dev/fonts/OFL.txt',
+  ]) {
+    assert.ok(legal.html.includes(`<a href="${address}">`), address);
+  }
+});
 
 // ------------------------------------------------------------------ blackbox.development.sc
 
