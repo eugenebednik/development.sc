@@ -1,6 +1,6 @@
-# sc-blackbox in Claude Desktop
+# SC Blackbox in Claude Desktop
 
-How to add the sc-blackbox server and its skill to the Claude Desktop app, see that they are
+How to add the SC Blackbox server and its skill to the Claude Desktop app, see that they are
 there, and remove them again.
 
 An MCP server is a helper program that an AI coding assistant starts and talks to. This
@@ -11,6 +11,7 @@ Checked against the official documentation on 2026-12-18:
 
 - Local MCP servers: <https://modelcontextprotocol.io/docs/develop/connect-local-servers>
 - Skills: <https://support.claude.com/en/articles/12512180-use-skills-in-claude>
+- Code execution: <https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude>
 
 Not run: nothing was changed in Claude Desktop on the computer this page was written on, a
 Mac. The steps follow the documentation above. Nothing on this page was tried on Windows.
@@ -70,8 +71,9 @@ on Windows, write each `\` of the path twice:
 3. Save the file. Quit Claude Desktop completely and start it again.
 
 The entry has no `--live`, so the server reaches only the fake game. That is all you need
-to build and test an app. Add `--live` only when the person asks for a real game by name;
-`sc-blackbox-mcp --help` says what `--live` and `--live-actions` do.
+to build and test an app. Who may add `--live` or `--live-actions`, and when, is written in
+the guide `getting-started`, under "Rules that always apply"; `sc-blackbox-mcp --help` says
+what they do.
 
 ## 2. See that it is connected
 
@@ -111,6 +113,12 @@ skills need "Code execution and file creation" to be on under **Settings**, then
    skill**.
 
 The skill is then in your list of skills, switched on.
+
+A skill's commands do not run on your computer. The page on code execution says: "When
+Claude executes code or creates files, it operates within an isolated, sandboxed
+container." The server runs on your computer, so Claude can use its tools and its fake game.
+But it cannot run the app it writes, or the app's tests, on your computer: it hands you the
+files and the command that runs the tests, and asks you what they print.
 
 Without the skill the server still works: it gives the same rules and guides through its own
 tools, starting with `sdk_overview`.

@@ -1,7 +1,7 @@
-# Install sc-blackbox: the steps for an agent
+# Install SC Blackbox: the steps for an agent
 
 You are an AI coding assistant, here called an agent, and a person asked you to install
-sc-blackbox. This page is the whole job. Do the steps in order. Each step ends with a check:
+SC Blackbox. This page is the whole job. Do the steps in order. Each step ends with a check:
 go on only when the check holds, and when it does not, stop and tell the person what
 happened.
 
@@ -10,7 +10,7 @@ People who install it by hand read `docs/install.md` in the repository instead:
 
 ## What this is
 
-sc-blackbox is for developers who build apps and tools for Star Citizen on CIG's Star
+SC Blackbox is for developers who build apps and tools for Star Citizen on CIG's Star
 Citizen SDK. It gives an agent the SDK's API reference, CIG's documents, guides, a fake game
 to test against, and tools to look at the game's telemetry. It is not for playing the game.
 
@@ -21,8 +21,8 @@ You install two things:
 
 1. **The program `sc-blackbox-mcp`**, one file. It is an MCP server: a helper program that
    an agent starts and talks to. Your agent starts it by itself, over the program's standard
-   input and output ("stdio"). It opens no network port and sends nothing anywhere by
-   itself.
+   input and output ("stdio"). It opens no port that another computer can reach, and sends
+   nothing anywhere by itself.
 2. **The skill `sc-blackbox`**, a folder of instructions that tells you how to build an app
    with the server. The program carries it and writes it out.
 
@@ -39,9 +39,12 @@ made-up data. No game, no account and no passphrase are needed for it.
    needs none. If the person offers it, tell them that you must not see it, and that
    `sc-blackbox-mcp setup` is the place for it: they run it themselves, later, in a terminal
    of their own.
-3. **Never switch live mode on unasked.** Live mode is the server's switch `--live`, which
-   lets it reach a real game, and `--live-actions`, which lets it send actions to one. The
-   entry you add has neither. Add one only when the person asks for exactly that.
+3. **Leave live mode off.** Live mode is the server's switch `--live`, which lets it reach
+   a real game, and `--live-actions`, which lets it send actions to one. The entry you add
+   has neither. If the person asks for one, who may add it, and when, is written in one
+   place: the guide `getting-started`, under "Rules that always apply". It is
+   `references/getting-started.md` in the skill, and on the web
+   <https://blackbox.development.sc/skill/references/getting-started.md>.
 4. **Do nothing these steps do not list.** No other program, no other setting, no account,
    nothing sent anywhere.
 
@@ -116,8 +119,11 @@ This step needs a yes. Ask: "May I download the program sc-blackbox-mcp from its
 page on GitHub, check it against the published checksum, and put it into the folder
 `.local/bin` of your home folder?"
 
-- **Yes:** do 3a. If no ready-made program fits the system, do 3b.
+- **Yes:** do 3a. If no ready-made program fits the system, do 3b, which asks its own
+  question.
 - **No, or you are not able to download or to run programs:** do 3c.
+
+If the person asked for the build from source, go to 3b and ask its question instead.
 
 ### 3a. The ready-made program
 
@@ -203,12 +209,27 @@ In the lines below, write your file's name in place of `FILE`.
 The archive also holds the project's README and licence texts. Leave the folder
 `sc-blackbox-download` where it is, and name it to the person in step 7.
 
+The checksum is the check of this step. A second check, of where the file was built, needs
+the GitHub CLI and a sign-in, so it is the person's to make: "Check your download" in
+<https://github.com/eugenebednik/sc-blackbox-mcp/blob/main/docs/install.md#check-your-download>
+says how.
+
 ### 3b. From source
 
 Use this when no ready-made program fits the system, or when the person prefers it. It needs
-`git`, Rust 1.88 or newer (`cargo --version`) and the Protocol Buffers compiler
+`git`, Rust 1.89 or newer (`cargo --version`) and the Protocol Buffers compiler
 (`protoc --version`). If one is missing, tell the person which, and stop: installing
 developer tools is their decision.
+
+This needs a yes of its own, because the build downloads more than the program. Ask: "May I
+clone the repository of sc-blackbox-mcp from GitHub into FOLDER, build it there and put the
+program into the folder `.local/bin` of your home folder? The build downloads Rust crates
+from crates.io and CIG's SDK from GitHub, and leaves about 600 MB of build output in the
+clone." For FOLDER, offer a folder outside the person's projects, such as their home
+folder: a clone inside a project would be a repository inside a repository.
+
+Run the lines in FOLDER. If you already stand in a clone of this repository, skip the first
+two.
 
 ```
 git clone https://github.com/eugenebednik/sc-blackbox-mcp
@@ -219,8 +240,10 @@ cargo install --path . --locked --root "$HOME/.local"
 The build takes a few minutes. It worked when a line with `Installed package` is among its
 last lines. After that line it may warn that the folder is not on the `PATH`; that does not
 matter here, because these steps use the program's full path. The program is then in
-`.local/bin` of the home folder, as in 3a. The `cargo install` line was tried on a Mac in a
-fresh clone, with another folder after `--root`.
+`.local/bin` of the home folder, as in 3a. Beside `bin`, in `.local`, cargo writes two files
+of its own, `.crates.toml` and `.crates2.json`: its list of what it installed there. The
+`cargo install` line was tried on a Mac in a fresh clone, with another folder after
+`--root`.
 
 ### 3c. The person does it
 
@@ -259,9 +282,15 @@ page, and let them add it.
 
 The entry is always the program with no arguments. Do not add `--live` or `--live-actions`.
 
-**Check:** the part "2. See that it is connected" of your agent's page. Some agents read
-their configuration only when they start: then the check holds after the person restarted
-the agent, and step 5 is your proof until then.
+**Check:** the part "2. See that it is connected" of your agent's page. Two cases are not
+yours to check alone:
+
+- The check is a look into the agent's window, such as a settings page or a list of
+  servers. Ask the person to look, and to tell you what they see.
+- The agent reads its configuration only when it starts. Then the check holds after the
+  person restarted the agent.
+
+In both cases step 5 is your proof until then.
 
 ## Step 5. Prove that the server works
 
@@ -288,19 +317,23 @@ agent was restarted: it holds `sdk_overview` and 27 more tools of the server `sc
 
 ## Step 6. Put the skill in place
 
-Read the part "3. Add the skill" of your agent's page. It names your agent's skills folder
-and the line to run, which is always of this form:
+This step needs a yes. Read the part "3. Add the skill" of your agent's page. It names your
+agent's skills folder and the line to run, which is always of this form:
 
 ```
 PROGRAM skill FOLDER
 ```
+
+Ask: "May I put the skill sc-blackbox, a folder of instructions for building apps, into
+FOLDER?" When FOLDER is `.agents/skills` in the home folder, say too that several agents
+read that folder, so the skill is there for all of them.
 
 The command writes into `FOLDER/sc-blackbox` and nowhere else. From a run with the folder
 `skills`:
 
 ```
 Wrote the skill sc-blackbox to skills/sc-blackbox
-  New: 59 files.
+  New: 63 files.
   The skill starts at skills/sc-blackbox/SKILL.md
 An assistant finds the skill when that folder is inside its skills folder. Start a new session in the assistant so that it reads it.
 ```
@@ -308,22 +341,37 @@ An assistant finds the skill when that folder is inside its skills folder. Start
 If it answers `Nothing was written` and lists files, an older or changed copy of the skill
 is there. Tell the person, and run the line again with `--replace` only after their yes.
 
-**Check:** the file `SKILL.md` is in `FOLDER/sc-blackbox`.
+If your agent has no skills folder, as JetBrains AI Assistant has none, skip the line. Its
+page says how the short block from `agents-snippet.md` goes into a rules file of a project
+instead. Offer that, and do it only after a yes.
+
+**Check:** the file `SKILL.md` is in `FOLDER/sc-blackbox`. Where your agent's page has the
+person upload the skill, as in Claude Desktop, the check holds when they tell you that
+`sc-blackbox` is in their list of skills. Where your agent has no skills folder, it holds
+when the block is in the rules file, or when the person said no to it.
 
 ## Step 7. Tell the person
 
 Say these four things, in plain words:
 
 1. **What was changed.** The program and its full path, the entry and the file it is in,
-   the skill's folder, and the folder `sc-blackbox-download` if you made one, which they may
-   delete. Nothing else.
+   the skill's folder or the rules file that holds the block, and the folder
+   `sc-blackbox-download` if you made one, which they may delete. After a build from source
+   (3b), the clone instead, with its build output, and cargo's two files `.crates.toml` and
+   `.crates2.json` in `.local`. Nothing else.
 2. **How to undo it.** The part "Remove it again" of your agent's page, and deleting the
-   program's file.
+   program's file. After a build from source, the program goes with
+   `cargo uninstall --root "$HOME/.local" sc-blackbox-mcp`, which answers `Removing` and the
+   program's path, and then the clone is deleted. cargo's two files stay, as empty lists:
+   they may be deleted too when nothing else was installed into `.local` with cargo.
 3. **What it can reach.** Only the fake game. To use their real game, they run
    `PROGRAM setup` once themselves, in a terminal of their own, and add `--live` to the
    entry. `docs/live-mode.md` in the repository says how, and what it means:
    <https://github.com/eugenebednik/sc-blackbox-mcp/blob/main/docs/live-mode.md>.
 4. **What to say next.** "Start a new session, so that I read the skill. Then tell me what
    to build, for example: build me an app that shows my ship's speed and fuel in a browser."
+   In Codex, the person names the skill in that sentence: "Use $sc-blackbox to build me an
+   app that ...". From version 0.176.0 on, Codex does not choose a skill by its
+   description; its page says more.
 
 **Check:** the person knows the next sentence to say.

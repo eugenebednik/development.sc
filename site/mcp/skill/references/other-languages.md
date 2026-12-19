@@ -15,7 +15,7 @@ So in another language you write the client yourself, with any gRPC library. The
 
 | Language | State of the lines below |
 |---|---|
-| TypeScript on Node | Run against the fake game. A full client with tests is in `examples/typescript` of this project's repository (<https://github.com/eugenebednik/sc-blackbox-mcp>). |
+| TypeScript on Node | Run against the fake game. A full client is `src/telemetry-client.ts` of the example `examples/phone-dashboard`, which you have already: the guide `building-apps`, under "Where the example's files are", says where. |
 | Go | Run against the fake game. |
 | Python | **Not run.** Nothing could be installed on the machine this was written on. |
 | C# | **Not run.** For the same reason. |
@@ -46,8 +46,11 @@ The numbers are the SDK's own. `telemetry_client_constants` returns them with th
 
 ## Get the schema files
 
-Two files, from the SDK release your client is built for
-(<https://github.com/cig-oss/starcitizen-sdk>, tag `sc-5.0.4`):
+Two files, from the SDK release your client is built for. You have them already: the
+skill's folder `references/sdk` holds them under `proto/`, with CIG's `LICENSE` and `NOTICE`,
+and `sc-blackbox-mcp skill` writes the same folder (guide `building-apps`, "Where the
+example's files are"). In CIG's repository, <https://github.com/cig-oss/starcitizen-sdk> at
+the tag `sc-5.0.4`, they are:
 
 ```
 crates/sc-telemetry-proto/proto/sc/game/telemetry/v1/api.proto
@@ -59,8 +62,8 @@ Below, `PROTO_ROOT` is the folder that holds `sc/`.
 
 The copies stay CIG's: "Include this licence and required notices with every copy. Identify
 changes." (SDK, `LICENSE`, line 13) So copy the SDK's `LICENSE` and `NOTICE` beside them,
-change nothing, and note the release they came from. `examples/typescript/sdk/sc-5.0.4/`
-shows one way, with a file `PROVENANCE.md`.
+change nothing, and note the release they came from. The folder `sdk/sc-5.0.4/` of
+`examples/phone-dashboard` shows one way, with a file `PROVENANCE.md`.
 
 ## TypeScript on Node (run)
 
@@ -120,9 +123,33 @@ Absent in this setup: a whole part that is absent is `null` or `undefined` (test
 `== null`); an absent `optional` field is `undefined`; a plain number that was not sent is
 `0`. Add `'grpc.enable_retries': 0` to the client's options for rule 9.
 
-`examples/typescript/src/telemetry-client.ts` is the full client: the timeouts, the waits,
-the stop after a refusal, the contract kept between frames. Its 26 tests run against the
-fake game.
+An action is one more call, sent when the player presses a button and at no other time
+(guide `actions`). Take its name from the list of actions:
+
+```ts
+client.TriggerGameAction({ action_name: 'v_lights' }, metadata, { deadline: Date.now() + 5000 }, (error: any, response: any) => {
+  if (error) { /* the call failed: error.code, as for the other calls. Do not send it again by yourself. */ return; }
+  // response.status is a name such as 'TRIGGER_GAME_ACTION_STATUS_OK'; response.message may say more
+});
+```
+
+A hold is the same call with `hold_ms`, only for an action whose `holdable` is true:
+`{ action_name: 'v_invoke_ping', hold_ms: 800 }`. Against
+`sc-blackbox-mcp mock --passphrase test-passphrase`, a script that sent one of each, 300 ms
+apart, printed:
+
+```
+v_lights: TRIGGER_GAME_ACTION_STATUS_OK
+v_invoke_ping, held 800 ms: TRIGGER_GAME_ACTION_STATUS_OK
+```
+
+That fake game answers `OK` to every action. `telemetry_mock_start` with `trigger_status_for`
+gives an action another answer (guide `testing`).
+
+`src/telemetry-client.ts` of `examples/phone-dashboard` is the full client: the timeouts,
+the waits, the stop after a refusal, the contract kept between frames. The same file is the
+client of the repository's smaller example, `examples/typescript`, whose 28 tests run it
+against the fake game.
 
 ## Go (run)
 

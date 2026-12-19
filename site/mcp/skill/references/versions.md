@@ -69,8 +69,9 @@ crates/sc-telemetry-proto/proto/sc/game/telemetry/v1/types.proto
 
 Put CIG's `LICENSE` and `NOTICE` beside them, unchanged: "Include this licence and required
 notices with every copy. Identify changes." (`LICENSE`, line 13) Write down the release tag
-and a checksum of each file. `examples/typescript/sdk/sc-5.0.4/PROVENANCE.md` in this
-project's repository shows one way, and its test fails when a copy was changed.
+and a checksum of each file. `sdk/sc-5.0.4/PROVENANCE.md` of the example
+`examples/phone-dashboard` shows one way, and its test fails when a copy was changed (guide
+`building-apps`, "Where the example's files are").
 
 ## Build a client that survives a patch
 

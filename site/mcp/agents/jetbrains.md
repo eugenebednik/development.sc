@@ -1,6 +1,6 @@
-# sc-blackbox in JetBrains AI Assistant and Junie
+# SC Blackbox in JetBrains AI Assistant and Junie
 
-How to add the sc-blackbox server and its skill to the JetBrains IDEs, see that they are
+How to add the SC Blackbox server and its skill to the JetBrains IDEs, see that they are
 there, and remove them again. JetBrains has two agents: AI Assistant, in the IDE's chat, and
 Junie, in the IDE and as the program `junie`. Each has its own list of MCP servers, so do
 the part for the one you use.
@@ -15,8 +15,10 @@ Checked against the official documentation on 2026-12-18:
 - MCP in Junie: <https://junie.jetbrains.com/docs/junie-cli-mcp-configuration.html>
 - Skills in Junie: <https://junie.jetbrains.com/docs/agent-skills.html>
 - Guidelines in Junie: <https://junie.jetbrains.com/docs/guidelines-and-memory.html>
+- Rules in AI Assistant: <https://www.jetbrains.com/help/ai-assistant/configure-project-rules.html>
 
-Not run: No JetBrains IDE with these agents is not installed on the computer this page was written on, a Mac.
+Not run: no JetBrains IDE with these agents is installed on the computer this page was
+written on, a Mac.
 The steps follow the documentation above. Nothing on this page was tried on Windows.
 Not checked: whether AI Assistant itself reads skills. The page above does not say.
 
@@ -90,8 +92,9 @@ add only the entry beside them:
 ```
 
 The entry has no `--live`, so the server reaches only the fake game. That is all you need
-to build and test an app. Add `--live` only when the person asks for a real game by name;
-`sc-blackbox-mcp --help` says what `--live` and `--live-actions` do.
+to build and test an app. Who may add `--live` or `--live-actions`, and when, is written in
+the guide `getting-started`, under "Rules that always apply"; `sc-blackbox-mcp --help` says
+what they do.
 
 ## 2. See that it is connected
 
@@ -119,7 +122,19 @@ That is Junie's folder for skills, in the IDEs and in the program `junie`. `/ski
 lists it.
 
 For AI Assistant no skills folder is documented. The server gives the same rules and guides
-through its own tools, starting with `sdk_overview`.
+through its own tools, starting with `sdk_overview`. To give AI Assistant the short guidance
+as well, put the block from [agents-snippet.md](https://blackbox.development.sc/skill/references/agents-snippet.md) into a rules file of
+the project. AI Assistant reads its rules from Markdown files in the folder
+`.aiassistant/rules` of the project:
+
+1. Open **Settings**, then **Tools**, then **AI Assistant**, then **Rules**.
+2. Click **New Project Rules File** and give it the name `sc-blackbox`. That makes the file
+   `.aiassistant/rules/sc-blackbox.md` in the project.
+3. Paste the block into it. In the file's editor, set the rule's type to **Always**, so that
+   every chat gets it.
+
+The documentation names no rules file for all projects, so do this in each project in which
+you build an app.
 
 ## Remove it again
 
@@ -127,6 +142,8 @@ through its own tools, starting with `sdk_overview`.
   **Apply**. That stops the server. The documentation describes no step that deletes the
   entry; if the page offers a remove button for the selected server, use it.
 - Junie: delete the entry `sc-blackbox`, and only that entry, from `~/.junie/mcp/mcp.json`.
+- AI Assistant's rules: delete `.aiassistant/rules/sc-blackbox.md` in each project you made
+  it in.
 
 Delete the skill's folder:
 

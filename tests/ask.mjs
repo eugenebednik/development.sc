@@ -6,7 +6,9 @@ import http from 'node:http';
 import https from 'node:https';
 
 export const HOME = 'development.sc';
-export const MCP = 'mcp.development.sc';
+export const MCP = 'blackbox.development.sc';
+/** The setup site's first name: it only redirects to MCP now. */
+export const MCP_OLD = 'mcp.development.sc';
 export const WWW = 'www.development.sc';
 export const FLY = 'development-sc.fly.dev';
 

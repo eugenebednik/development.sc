@@ -62,7 +62,7 @@ export type WebServerOptions = {
   pairing: Pairing;
   /** The folder with the files of the page. */
   publicDir: string;
-  /** Called when a device was paired, with the address it came from. */
+  /** Called when a device was paired, with the address it came from. Its code is used up then. */
   onPaired?: (from: string) => void;
 };
 
@@ -219,7 +219,7 @@ export class WebServer {
       } catch {
         code = '';
       }
-      const result = this.options.pairing.tryCode(code);
+      const result = this.options.pairing.tryCode(code, from);
       if (result.ok) {
         response.setHeader(
           'Set-Cookie',
@@ -229,6 +229,8 @@ export class WebServer {
         this.options.onPaired?.(from);
       } else if (result.reason === 'wrong') {
         this.json(response, 403, { paired: false, reason: 'wrong', tries_left: result.triesLeft });
+      } else if (result.reason === 'expired') {
+        this.json(response, 403, { paired: false, reason: 'expired' });
       } else {
         this.json(response, 429, { paired: false, reason: 'locked', wait_seconds: Math.ceil(result.waitMs / 1000) });
       }

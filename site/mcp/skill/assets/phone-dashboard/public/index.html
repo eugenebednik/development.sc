@@ -35,7 +35,7 @@
       supported by Roberts Space Industries or Cloud Imperium Games.</p>
   </main>
 
-  <main id="notice" class="screen message" role="status" hidden>
+  <main id="notice" class="screen message" aria-live="polite" hidden>
     <h1 id="notice-headline"></h1>
     <p id="notice-detail" class="detail"></p>
     <p id="notice-next" class="next"></p>
@@ -110,8 +110,8 @@
         <p class="row"><span class="name">Quantum drive</span><span id="drive-state" class="state">—</span></p>
         <p id="drive-destination" class="destination" hidden></p>
         <dl id="drive-travel" class="travel" hidden>
-          <div><dd id="drive-eta">—</dd><dt>until arrival</dt></div>
-          <div><dd id="drive-distance">—</dd><dt>to go</dt></div>
+          <div><dt>until arrival</dt><dd id="drive-eta">—</dd></div>
+          <div><dt>to go</dt><dd id="drive-distance">—</dd></div>
         </dl>
         <div id="drive-align" hidden>
           <div class="gauge small" data-gauge="qt_spool">
@@ -134,7 +134,7 @@
     </div>
   </main>
 
-  <main id="program-lost" class="screen message" role="status" hidden>
+  <main id="program-lost" class="screen message" aria-live="polite" hidden>
     <h1>This device lost the dashboard program</h1>
     <p class="detail">The program on your PC does not answer.</p>
     <p class="next">On your PC, see that the dashboard program is still running. On this device, see that it is on the same Wi-Fi as the PC.</p>

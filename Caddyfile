@@ -91,7 +91,7 @@ http://development.sc:8080 {
 # The install instructions of sc-blackbox: the built site of the repository sc-blackbox-mcp,
 # copied into site/mcp/ by tools/sync-mcp-site.mjs. Its readers are mostly AI agents.
 # Everything here follows site/serving.md of that repository: read it before changing this block.
-http://mcp.development.sc:8080 {
+http://blackbox.development.sc:8080 {
 	import headers
 	encode zstd gzip
 
@@ -131,6 +131,16 @@ http://mcp.development.sc:8080 {
 		header @avif Content-Type "image/avif"
 		@webp path *.webp
 		header @webp Content-Type "image/webp"
+		file_server
+	}
+
+	# The coverage badge's file (site/serving.md of sc-blackbox-mcp, "/badges/coverage.json").
+	# tools/fill-facts.mjs writes it at each release of this site from the newest release of
+	# sc-blackbox-mcp; until there is one, the file is missing and the answer is 404.
+	handle /badges/coverage.json {
+		root * /srv/badges
+		rewrite * /coverage.json
+		header Content-Type "application/json; charset=utf-8"
 		file_server
 	}
 
@@ -188,7 +198,7 @@ http://mcp.development.sc:8080 {
 
 		@missing expression `{err.status_code} == 404`
 		handle @missing {
-			respond "Not found: there is no file at this address. The install instructions are at https://mcp.development.sc/ and the list of everything on this site is at https://mcp.development.sc/llms.txt
+			respond "Not found: there is no file at this address. The install instructions are at https://blackbox.development.sc/ and the list of everything on this site is at https://blackbox.development.sc/llms.txt
 " 404
 		}
 		@not_allowed expression `{err.status_code} == 405`
@@ -206,6 +216,11 @@ http://mcp.development.sc:8080 {
 
 http://www.development.sc:8080 {
 	redir https://development.sc{uri} 301
+}
+
+# The setup site's first name. Agents and people who have it keep reaching the same page there.
+http://mcp.development.sc:8080 {
+	redir https://blackbox.development.sc{uri} 301
 }
 
 # Any other name (the app's own fly.dev address, the health check): one home.

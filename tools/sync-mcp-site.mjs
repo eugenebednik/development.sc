@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Puts the built site of sc-blackbox-mcp into site/mcp/, the folder that mcp.development.sc
+// Puts the built site of sc-blackbox-mcp into site/mcp/, the folder that blackbox.development.sc
 // serves. That repository builds and checks its pages; this one only serves them. Run it again
 // whenever that site changes:
 //
@@ -150,7 +150,7 @@ for (const inside of ownPages) {
   const folder = `/${inside.replace(/index\.html$/, '')}`;
   if (!caddyfile.includes(folder)) {
     problems++;
-    console.log(`\nChange the Caddyfile: ${inside} is a page of the skill itself, so the server must answer ${folder} with 404. Add ${folder} to @own_pages in the block of mcp.development.sc.`);
+    console.log(`\nChange the Caddyfile: ${inside} is a page of the skill itself, so the server must answer ${folder} with 404. Add ${folder} to @own_pages in the block of blackbox.development.sc.`);
   }
 }
 console.log(`\nNext: sh tests/run.sh, then commit site/mcp/ and tools/mcp-site-source.txt together.`);

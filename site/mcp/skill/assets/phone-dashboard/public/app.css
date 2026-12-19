@@ -445,6 +445,13 @@ body {
   margin-top: 8px;
 }
 
+/* The number above its words, though the words come first in the page as a list requires. */
+.travel div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
 .travel dd {
   font: 600 32px/1.05 var(--numbers);
   font-variant-numeric: tabular-nums;
@@ -464,15 +471,10 @@ body {
 }
 
 /* ------------------------------------------------------------------------------------
-   The instruments, on its side: three columns
+   The instruments, on its side or on a monitor: three columns
    ------------------------------------------------------------------------------------ */
 
-@media (orientation: landscape) and (max-height: 560px) {
-  .screen {
-    padding-top: max(14px, env(safe-area-inset-top));
-    padding-bottom: max(12px, env(safe-area-inset-bottom));
-  }
-
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (min-width: 900px) {
   #instruments {
     flex-flow: row wrap;
     align-items: flex-start;
@@ -509,6 +511,28 @@ body {
     padding-bottom: 0;
   }
 
+  .travel {
+    grid-template-columns: auto 1fr;
+    column-gap: 22px;
+  }
+
+  .travel dd {
+    white-space: nowrap;
+  }
+
+  #drive-align {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+/* A phone on its side is short: smaller type, and less room above and below. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen {
+    padding-top: max(14px, env(safe-area-inset-top));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
   .speed-number {
     font-size: min(12vw, 102px);
   }
@@ -529,19 +553,50 @@ body {
     font-size: 16px;
   }
 
-  .travel {
-    grid-template-columns: auto 1fr;
-    column-gap: 22px;
-  }
-
   .travel dd {
     font-size: 26px;
-    white-space: nowrap;
+  }
+}
+
+/*
+ * A monitor, such as a second screen beside the game, or a tablet on its side: the three
+ * columns sit in the middle. On a larger screen everything in them is drawn larger, as much
+ * as the narrowest column allows.
+ */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) {
+  #instruments {
+    align-content: center;
+    column-gap: 3vw;
+    padding: 4vh 4vw;
   }
 
-  #drive-align {
-    grid-template-columns: 1fr;
-    gap: 8px;
+  .speed-number {
+    font-size: 110px;
+  }
+
+  .speed-number.long {
+    font-size: 84px;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 1280px) and (min-height: 700px) {
+  .column,
+  .old-data {
+    zoom: 1.2;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 1600px) and (min-height: 900px) {
+  .column,
+  .old-data {
+    zoom: 1.5;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 2300px) and (min-height: 1300px) {
+  .column,
+  .old-data {
+    zoom: 2.1;
   }
 }
 

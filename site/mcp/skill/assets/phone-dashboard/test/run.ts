@@ -3,9 +3,9 @@
  *
  * The first group needs nothing but Node. The second starts sc-blackbox-mcp, drives its
  * fake game through its tools, starts the dashboard program and opens the page in a
- * headless Chrome at the size of a phone (390 by 844, upright and on its side). It makes
- * the fake game fail and checks that the page says so. It saves a picture of each state
- * in the folder `screenshots`.
+ * headless Chrome at the size of a phone (390 by 844, upright and on its side) and of a
+ * monitor (1920 by 1080). It makes the fake game fail and checks that the page says so.
+ * It saves a picture of each state in the folder `screenshots`, when there is one.
  *
  * Nothing here touches a real game, its files or its passphrase: every passphrase is made
  * up, and the "game folder" is a temporary folder the test writes itself.
@@ -28,7 +28,7 @@ import { buildModel } from '../src/dashboard-model.ts';
 import type { Model, ModelInput } from '../src/dashboard-model.ts';
 import { altitude, distance, duration, enumWord, fixed, percent, speed, speedCompact } from '../src/format.ts';
 import { chooseHost, homeAddresses, isHomeAddress } from '../src/home-network.ts';
-import { LOCK_MS, Pairing, WRONG_CODES_ALLOWED } from '../src/pairing.ts';
+import { CODE_LIFETIME_MS, LOCK_MS, LONGEST_LOCK_MS, Pairing, WRONG_CODES_ALLOWED } from '../src/pairing.ts';
 import { lookUpIn, passphraseInProfile } from '../src/passphrase.ts';
 import type { Frame } from '../src/telemetry-client.ts';
 import { Blackbox, sleep, until } from './blackbox.ts';
@@ -36,11 +36,20 @@ import { Chrome, findChrome } from './chrome.ts';
 import type { Page } from './chrome.ts';
 
 const HERE = fileURLToPath(new URL('..', import.meta.url));
+/**
+ * Where the pictures for the README go. A copy of the example without this folder, such as
+ * an app made from the one in the skill, draws none.
+ */
 const PICTURES = join(HERE, 'screenshots');
+const DRAWS_PICTURES = existsSync(PICTURES);
 /** A made-up passphrase for the fake game. It may be seen. */
 const MADE_UP = 'test-passphrase';
 const UPRIGHT = { width: 390, height: 844 };
 const ON_ITS_SIDE = { width: 844, height: 390 };
+/** The points of UPRIGHT that a phone leaves to a page started from its home screen. */
+const PHONE_ROOM = 763;
+/** A second monitor beside the game. Its pictures have one pixel for each point. */
+const MONITOR = { width: 1920, height: 1080, scale: 1 };
 
 // ---------------------------------------------------------------------------------------
 // Made-up frames
@@ -305,12 +314,32 @@ class Program {
     return program;
   }
 
+  /** The pairing codes it printed, oldest first. */
+  private get codes(): string[] {
+    return [...this.said.matchAll(/type this code: (\d{3}) (\d{3})/g)].map((found) => `${found[1]}${found[2]}`);
+  }
+
+  /** How many of those the tests took to pair a device. */
+  private codesTaken = 0;
+
   /** The pairing code it shows now: the last one it printed. */
   get code(): string {
-    const codes = [...this.said.matchAll(/type this code: (\d{3}) (\d{3})/g)];
-    const last = codes.at(-1);
+    const last = this.codes.at(-1);
     assert.ok(last, `the program printed no pairing code:\n${this.said}`);
-    return `${last[1]}${last[2]}`;
+    return last;
+  }
+
+  /**
+   * The code to pair a device with. A code pairs one device: after that the program shows
+   * a new one, and the next call waits for it.
+   */
+  async takeCode(): Promise<string> {
+    const code = await until('a pairing code that no device used yet', () => {
+      const codes = this.codes;
+      return codes.length > this.codesTaken ? codes.at(-1) ?? null : null;
+    });
+    this.codesTaken = this.codes.length;
+    return code;
   }
 
   async ended(): Promise<number> {
@@ -621,31 +650,67 @@ describe('the parts, without a game', () => {
     assert.match(none.message, /no home-network address/);
   });
 
-  test('pairing: the code, the lock after wrong codes, and what is remembered', () => {
+  test('pairing: a code pairs one device within five minutes, and wrong codes lock out only the device that typed them', () => {
     const folder = mkdtempSync(join(tmpdir(), 'dashboard-test-state-'));
     try {
       const file = join(folder, 'state.json');
-      const newCodes: string[] = [];
-      const pairing = new Pairing(file, (code) => newCodes.push(code));
+      const start = 1_000_000;
+      const pairing = new Pairing(file, () => {}, start);
       const first = pairing.code;
       assert.match(first, /^\d{6}$/);
-      const wrong = first === '000000' ? '000001' : '000000';
-      const now = 1_000_000;
+      const wrong = (): string => (pairing.code === '000000' ? '000001' : '000000');
+      const guesser = '192.168.1.50';
+      const phone = '192.168.1.30';
 
       for (let tries = 1; tries < WRONG_CODES_ALLOWED; tries += 1) {
-        assert.deepEqual(pairing.tryCode(wrong, now), { ok: false, reason: 'wrong', triesLeft: WRONG_CODES_ALLOWED - tries });
+        assert.deepEqual(pairing.tryCode(wrong(), guesser, start), { ok: false, reason: 'wrong', triesLeft: WRONG_CODES_ALLOWED - tries });
       }
-      assert.deepEqual(pairing.tryCode(wrong, now), { ok: false, reason: 'locked', waitMs: LOCK_MS });
-      assert.equal(newCodes.length, 1, 'the program is told the new code');
-      assert.equal(pairing.code, newCodes[0]);
-      const locked = pairing.tryCode(pairing.code, now + LOCK_MS - 1);
-      assert.ok(!locked.ok && locked.reason === 'locked', 'while locked, even the right code is refused');
+      assert.deepEqual(pairing.tryCode(wrong(), guesser, start), { ok: false, reason: 'locked', waitMs: LOCK_MS });
+      const locked = pairing.tryCode(first, guesser, start + LOCK_MS - 1);
+      assert.ok(!locked.ok && locked.reason === 'locked', 'while it waits, even the right code is refused from that device');
+      assert.equal(pairing.code, first, 'the code stays, so the player need not look for a new one');
 
-      const paired = pairing.tryCode(`${pairing.code.slice(0, 3)} ${pairing.code.slice(3)}`, now + LOCK_MS);
-      assert.ok(paired.ok, 'the code may be typed with its space');
+      const paired = pairing.tryCode(`${first.slice(0, 3)} ${first.slice(3)}`, phone, start + 1);
+      assert.ok(paired.ok, "the player's phone pairs while the other device waits, and the code may be typed with its space");
       assert.equal(pairing.isPaired(paired.key), true);
       assert.equal(pairing.isPaired('not-a-key'), false);
       assert.equal(pairing.isPaired(undefined), false);
+
+      assert.notEqual(pairing.code, first, 'a code that paired a device is used up');
+      assert.deepEqual(pairing.tryCode(first, '192.168.1.31', start + 2), { ok: false, reason: 'wrong', triesLeft: WRONG_CODES_ALLOWED - 1 });
+
+      // The device that guessed waits longer each time it runs out of tries again, at most an hour.
+      /** Types wrong codes from that device at `at` until it must wait, and returns the wait. */
+      const waitAfterGuessing = (at: number): number => {
+        for (let typed = 0; typed <= WRONG_CODES_ALLOWED; typed += 1) {
+          const result = pairing.tryCode(wrong(), guesser, at);
+          assert.ok(!result.ok, 'a wrong code pairs nothing');
+          if (result.reason === 'locked') {
+            return result.waitMs;
+          }
+        }
+        return assert.fail(`the device could type ${WRONG_CODES_ALLOWED + 1} codes in a row`);
+      };
+      let at = start + LOCK_MS;
+      for (const times of [2, 4, 8, 16, 32, 64]) {
+        assert.equal(waitAfterGuessing(at), times * LOCK_MS);
+        at += times * LOCK_MS;
+      }
+      assert.equal(waitAfterGuessing(at), LONGEST_LOCK_MS);
+      at += LONGEST_LOCK_MS;
+      assert.equal(waitAfterGuessing(at), LONGEST_LOCK_MS);
+
+      // A code is taken for five minutes. After that a new one is made and shown.
+      const madeAt = at;
+      const newCodes: string[] = [];
+      const fresh = new Pairing(null, (code) => newCodes.push(code), madeAt);
+      const old = fresh.code;
+      assert.deepEqual(fresh.tryCode(old, phone, madeAt + CODE_LIFETIME_MS), { ok: false, reason: 'expired' });
+      assert.equal(newCodes.length, 1, 'the program is told the new code');
+      assert.equal(fresh.code, newCodes[0]);
+      assert.ok(fresh.tryCode(fresh.code, phone, madeAt + CODE_LIFETIME_MS + 1).ok, 'the new code pairs');
+      const inTime = new Pairing(null, () => {}, madeAt);
+      assert.ok(inTime.tryCode(inTime.code, phone, madeAt + CODE_LIFETIME_MS - 1).ok, 'a code is taken until its five minutes are over');
 
       const saved = readFileSync(file, 'utf8');
       assert.ok(!saved.includes(paired.key), 'the file holds a checksum of the key, not the key');
@@ -738,23 +803,45 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
   }
 
   function page(): Page {
-    assert.ok(phone, 'the page is open');
+    assert.ok(phone, 'the page is open: call pairedPhone() first in the test');
     return phone;
   }
 
-  /** Saves a picture of the page for the documents. */
+  /**
+   * Opens the page on the phone and pairs it with the link from the picture, unless a test
+   * before did. Each test that looks at the phone calls it first, so one test can also run
+   * alone: node --test-name-pattern=aligning test/run.ts
+   */
+  async function pairedPhone(): Promise<void> {
+    if (phone !== null) {
+      return;
+    }
+    assert.ok(chrome);
+    const opened = await chrome.open(`${url}/#${await program.takeCode()}`, UPRIGHT);
+    await until('the page to pair', async () => !['', 'starting', 'pairing'].includes(await opened.screen()), 8_000);
+    phone = opened;
+  }
+
+  /** Saves a picture of the page for the documents, if this copy keeps them. */
   async function picture(of: Page, name: string): Promise<void> {
     await sleep(250);
-    await of.picture(join(PICTURES, name));
+    if (DRAWS_PICTURES) {
+      await of.picture(join(PICTURES, name));
+    }
   }
 
   /**
-   * How tall the instruments are, in points. A phone of 390 by 844 that shows the page from
-   * its home screen keeps 47 points at the top and 34 at the bottom for itself: 763 are left.
+   * Checks that the instruments fit on a phone held upright, and says by how much they do
+   * not. A phone of 390 by 844 that shows the page from its home screen keeps 47 points at
+   * the top and 34 at the bottom for itself: 763 are left.
    */
-  function instrumentsHeight(): Promise<number> {
-    return page().evaluate<number>(
+  async function fitsOnAPhone(what: string): Promise<void> {
+    const height = await page().evaluate<number>(
       `Math.max(...[...document.querySelectorAll('#instruments header, #instruments section')].map((part) => part.getBoundingClientRect().bottom)) - 18`,
+    );
+    assert.ok(
+      height <= PHONE_ROOM,
+      `${what}: the instruments are ${Math.ceil(height)} points tall, and a phone has ${PHONE_ROOM}. Take ${Math.ceil(height - PHONE_ROOM)} away.`,
     );
   }
 
@@ -774,7 +861,6 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
   }
 
   before(async () => {
-    mkdirSync(PICTURES, { recursive: true });
     scratch = mkdtempSync(join(tmpdir(), 'dashboard-test-'));
     stateFile = join(scratch, 'state.json');
     blackbox = await Blackbox.start();
@@ -807,9 +893,9 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
     const serving = said.indexOf('Serving the page at');
     assert.ok(explained >= 0 && explained < serving, 'the explanation comes before the page is served');
     assert.match(said, /It never sends the passphrase/);
-    assert.match(said, /The page is not encrypted/);
-    assert.match(said, /Nothing is sent to the internet/);
-    assert.match(said, /No CIG document says whether a phone on your home network counts as\s+one/);
+    // Served to this PC only, nothing crosses a network: the lines about one are left out.
+    assert.match(said, /Nothing leaves this PC: the page is served to this PC only\./);
+    assert.doesNotMatch(said, /not encrypted|Others on the same|phone on your home network/);
 
     // Without --yes and without a terminal it cannot wait for Enter, so it serves nothing.
     const port = await freePort();
@@ -818,6 +904,19 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
     assert.match(waiting.said, /What this program does once you start it/);
     assert.match(waiting.said, /waits for Enter before it serves anything/);
     assert.doesNotMatch(waiting.said, /Serving the page/);
+  });
+
+  test('for the home network it says what crosses the network, and the question CIG leaves open', {
+    skip: homeAddresses().length === 0 ? 'This computer has no home-network address.' : false,
+  }, async () => {
+    // Without --yes and without a terminal it explains, then stops: nothing is served.
+    const waiting = Program.run(['--mock', forwarder.address, '--port', String(await freePort()), '--state-file', join(scratch, 'other.json')]);
+    assert.equal(await waiting.ended(), 2);
+    assert.match(waiting.said, /on your home network only\./);
+    assert.match(waiting.said, /The page is not encrypted/);
+    assert.match(waiting.said, /Nothing is sent to the internet/);
+    assert.match(waiting.said, /No CIG document says whether a phone on your home network counts as\s+one/);
+    assert.doesNotMatch(waiting.said, /Nothing leaves this PC|Serving the page/);
   });
 
   test('it refuses to serve on an address that is not on a home network', async () => {
@@ -833,6 +932,19 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
     const refused = Program.run(['--passphrase', MADE_UP, '--yes']);
     assert.equal(await refused.ended(), 2);
     assert.match(refused.said, /--passphrase is only for the fake game/);
+  });
+
+  test("it takes --mock only on this PC, and never at the game's own port", async () => {
+    const elsewhere = Program.run(['--mock', '192.168.1.50:54638', '--passphrase', MADE_UP, '--yes']);
+    assert.equal(await elsewhere.ended(), 2);
+    assert.match(elsewhere.said, /^--mock: 192\.168\.1\.50:54638 is not this computer\./m);
+    const gamePort = Program.run(['--mock', '127.0.0.1:2942', '--passphrase', MADE_UP, '--yes']);
+    assert.equal(await gamePort.ended(), 2);
+    assert.match(gamePort.said, /^--mock: 2942 is the game's own port\. --mock is only for the fake game/m);
+    assert.match(gamePort.said, /^For your own game, start this program without --mock: it finds the passphrase itself\.$/m);
+    for (const refused of [elsewhere, gamePort]) {
+      assert.doesNotMatch(refused.said, /What this program does/, 'it is refused before anything else');
+    }
   });
 
   test('a device that is not paired gets no values', async () => {
@@ -856,8 +968,19 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
     assert.equal((await ask(url, 'POST', '/pair', { ...json, origin: 'http://example.org' }, body)).status, 403);
   });
 
+  test('a code pairs one device, and the program then shows a new one', async () => {
+    const used = await program.takeCode();
+    await pairOverHttp(url, used);
+    const json = { 'content-type': 'application/json', origin: url };
+    const again = await ask(url, 'POST', '/pair', json, JSON.stringify({ code: used }));
+    assert.equal(again.status, 403, 'the code does not pair a second device');
+    assert.equal(JSON.parse(again.body).reason, 'wrong');
+    await until('a new code in the window of the program', () => program.code !== used);
+    assert.match(program.said, /Paired a device at 127\.0\.0\.1\. Devices paired: \d+\.\n {11}That code is used up\. For one more device, use the new one:/);
+  });
+
   test('a paired device gets the values, and each text equals what the SDK field catalog shows for the same frame', async () => {
-    const cookie = await pairOverHttp(url, program.code);
+    const cookie = await pairOverHttp(url, await program.takeCode());
     assert.match(cookie, /^dashboard_key=[\w-]{43}$/);
     assert.deepEqual(JSON.parse((await ask(url, 'GET', '/session', { cookie })).body), { paired: true });
 
@@ -919,14 +1042,14 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
     assert.equal(pad.fields.shield_left, undefined, 'a ship with two shield faces has no left one');
   });
 
-  test('after five wrong codes there is a new code, and no code is taken for a while', async () => {
+  test('after five wrong codes the device must wait, and the code stays for the other devices', async () => {
     const port = await freePort();
     const other = await Program.serving([
       '--mock', forwarder.address, '--passphrase', MADE_UP, '--host', '127.0.0.1', '--port', String(port), '--state-file', join(scratch, 'lock.json'),
     ]);
     const at = `http://127.0.0.1:${port}`;
-    const first = other.code;
-    const wrong = JSON.stringify({ code: first === '000000' ? '000001' : '000000' });
+    const code = other.code;
+    const wrong = JSON.stringify({ code: code === '000000' ? '000001' : '000000' });
     const headers = { 'content-type': 'application/json', origin: at };
     for (let left = 4; left >= 1; left -= 1) {
       const answer = await ask(at, 'POST', '/pair', headers, wrong);
@@ -936,8 +1059,9 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
     const locked = await ask(at, 'POST', '/pair', headers, wrong);
     assert.equal(locked.status, 429);
     assert.deepEqual(JSON.parse(locked.body), { paired: false, reason: 'locked', wait_seconds: 30 });
-    await until('the new code in the window of the program', () => other.said.includes('There is a new code now') && other.code !== first);
-    assert.equal((await ask(at, 'POST', '/pair', headers, JSON.stringify({ code: other.code }))).status, 429, 'not even the new code, yet');
+    const right = await ask(at, 'POST', '/pair', headers, JSON.stringify({ code }));
+    assert.equal(right.status, 429, 'not even the right code, from the device that guessed');
+    assert.equal(other.code, code, 'the program still shows the same code: another device can pair with it');
     await other.stop();
   });
 
@@ -948,7 +1072,7 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
     await page().sees('Pair this device');
     await picture(page(), '01-pair.png');
 
-    const right = program.code;
+    const right = await program.takeCode();
     await page().type('code', right.slice(0, 5) + (right[5] === '0' ? '1' : '0'));
     await page().sees('That is not the code. Look at the dashboard program on your PC and type the code it shows.');
     await picture(page(), '02-pair-wrong-code.png');
@@ -963,7 +1087,7 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
 
   test('the link from the picture pairs a device by itself and takes the code out of the address', { skip: noChrome }, async () => {
     assert.ok(chrome);
-    const other = await chrome.open(`${url}/#${program.code}`, UPRIGHT);
+    const other = await chrome.open(`${url}/#${await program.takeCode()}`, UPRIGHT);
     await other.sees('Mock Runner');
     assert.equal(await other.evaluate<string>('location.href'), `${url}/`);
     await other.close();
@@ -974,6 +1098,7 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
   });
 
   test('in flight: the instruments, upright and on its side', { skip: noChrome }, async () => {
+    await pairedPhone();
     await game(steady(CRUISE));
     const text = await page().sees('765');
     for (const expected of ['Mock Runner', 'Navigation mode', 'km/h', '1840 m', 'Up', 'Flying', '82%', '64%', '92%', '84%', '97%', 'Ready', 'All on', 'None', 'Mock Spaceport', 'Mock System, Mock Jurisdiction']) {
@@ -982,31 +1107,61 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
     await picture(page(), '03-flight.png');
     const fits = await page().evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight');
     assert.ok(fits, 'everything fits on a screen of 390 by 844');
-    assert.ok((await instrumentsHeight()) <= 763, 'and below the status bar of a phone');
+    await fitsOnAPhone('in flight');
     await pictureOnItsSide('765', '04-flight-on-its-side.png');
   });
 
+  test('on a monitor beside the game: three columns in the middle of the screen, drawn larger', { skip: noChrome }, async () => {
+    assert.ok(chrome);
+    await pairedPhone();
+    await game(steady(CRUISE));
+    const monitor = await chrome.open(`${url}/`, MONITOR, page());
+    try {
+      await monitor.sees('765');
+      const boxes = await monitor.evaluate<{ left: number; top: number; bottom: number }[]>(
+        `[...document.querySelectorAll('#instruments .column')].map((column) => column.getBoundingClientRect()).map(({ left, top, bottom }) => ({ left, top, bottom }))`,
+      );
+      assert.equal(boxes.length, 3);
+      const lefts = boxes.map((box) => box.left);
+      assert.deepEqual(lefts, [...lefts].sort((a, b) => a - b), 'the columns stand side by side');
+      assert.equal(new Set(lefts).size, 3);
+      const top = Math.min(...boxes.map((box) => box.top));
+      const bottom = Math.max(...boxes.map((box) => box.bottom));
+      assert.ok(Math.abs(top - (MONITOR.height - bottom)) < 40, `in the middle: ${Math.round(top)} points above, ${Math.round(MONITOR.height - bottom)} below`);
+      const speed = await monitor.evaluate<number>(`document.getElementById('speed').getBoundingClientRect().height`);
+      assert.ok(speed >= 140, `the speed is ${Math.round(speed)} points tall, at least 140 on a monitor`);
+      const fits = await monitor.evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight');
+      assert.ok(fits, 'everything fits on a screen of 1920 by 1080');
+      await picture(monitor, '20-second-monitor.png');
+      assert.deepEqual(monitor.problems, []);
+    } finally {
+      await monitor.close();
+    }
+  });
+
   test('the quantum drive: aligning, then travelling', { skip: noChrome }, async () => {
+    await pairedPhone();
     await game(steady(ALIGNING));
     const aligning = await page().sees('Aligning');
     assert.match(aligning, /to Mock Outpost/);
     assert.match(aligning, /Spooling\s+64%/);
     assert.match(aligning, /Calibrating\s+30%/);
-    assert.ok((await instrumentsHeight()) <= 763, 'aligning fits on the screen of a phone without scrolling');
+    await fitsOnAPhone('aligning');
     await picture(page(), '05-quantum-aligning.png');
 
     await game(steady(QUANTUM));
     const travelling = await page().sees('Traveling');
     assert.match(travelling, /220M\s+km\/h/);
-    assert.match(travelling, /1:35\s+until arrival/);
-    assert.match(travelling, /41\.80 Gm\s+to go/);
+    assert.match(travelling, /until arrival\s+1:35/);
+    assert.match(travelling, /to go\s+41\.80 Gm/);
     assert.match(travelling, /Altitude\s+—/, 'no altitude away from a planet: a dash, not zero');
-    assert.ok((await instrumentsHeight()) <= 763, 'travelling fits on the screen of a phone without scrolling');
+    await fitsOnAPhone('travelling');
     await picture(page(), '06-quantum-travelling.png');
     await pictureOnItsSide('Traveling', '07-quantum-travelling-on-its-side.png');
   });
 
   test('low fuel, weak shields, power off and warnings stand out, each with a word', { skip: noChrome }, async () => {
+    await pairedPhone();
     await game(steady(TROUBLE, { actor: { state: { location: { ...PLACE, armistice_zone: true } } } }));
     const text = await page().sees('Hydrogen fuel, low');
     assert.match(text, /Quantum fuel, very low\s+12%/);
@@ -1024,6 +1179,7 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
   });
 
   test('a small craft: what it does not have shows as a dash or as "None", never as zero', { skip: noChrome }, async () => {
+    await pairedPhone();
     await game(steady(ON_THE_PAD));
     const text = await page().sees('Mock Hopper');
     assert.match(text, /Quantum fuel\s+—/);
@@ -1037,6 +1193,7 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
   });
 
   test('on foot it says that you are not in a vehicle', { skip: noChrome }, async () => {
+    await pairedPhone();
     await game({ frames: 'on_foot', passphrase: MADE_UP });
     const text = await page().sees('You are not in a vehicle');
     assert.match(text, /The instruments show when you take a seat in one\./);
@@ -1045,6 +1202,7 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
   });
 
   test('connected but without data it says so', { skip: noChrome }, async () => {
+    await pairedPhone();
     // The stream stays open and nothing comes, as a game in its main menu may do.
     await game({ frames: 'none', after_frames: 'hang', passphrase: MADE_UP });
     const text = await page().sees('Connected. Waiting for data');
@@ -1053,6 +1211,7 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
   });
 
   test('when the frames stop changing it says how old the values are', { skip: noChrome }, async () => {
+    await pairedPhone();
     await game(still(CRUISE));
     await page().sees('765');
     const text = await page().sees(/No new data for \d+ s\. These are the last values the game sent\./, 12_000);
@@ -1061,6 +1220,7 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
   });
 
   test('when the stream ends it says that the connection is lost and when it tries again', { skip: noChrome }, async () => {
+    await pairedPhone();
     // One second of frames, then the fake game ends the stream, as a game does when it shuts down in good order.
     await game({ frames: 'json', frames_json: frames(CRUISE, 20), interval_ms: 50, after_frames: 'end_stream', passphrase: MADE_UP });
     await page().sees(/Lost the connection to the fake game\s+The fake game closed the stream\.\s+Trying again in \d+ s\./);
@@ -1068,6 +1228,7 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
   });
 
   test('when the game breaks off in the middle it says that it stopped answering', { skip: noChrome }, async () => {
+    await pairedPhone();
     await game({
       frames: 'json', frames_json: frames(CRUISE, 30), interval_ms: 50, after_frames: 'abort', abort_code: 'UNAVAILABLE', passphrase: MADE_UP,
     });
@@ -1076,6 +1237,7 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
   });
 
   test('when nothing listens it says that the game is not running, and it comes back by itself', { skip: noChrome }, async () => {
+    await pairedPhone();
     await game(steady(CRUISE));
     await page().sees('765');
     await forwarder.down();
@@ -1090,6 +1252,7 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
   });
 
   test('when the passphrase is regenerated in the game it says that the passphrase was refused', { skip: noChrome }, async () => {
+    await pairedPhone();
     await page().sees('765');
     await blackbox.call('telemetry_mock_reconfigure', { passphrase: 'another-made-up-passphrase' });
     const text = await page().sees('The fake game refused the passphrase');
@@ -1105,6 +1268,7 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
   });
 
   test('when the program on the PC stops the page says so, and it comes back by itself, still paired', { skip: noChrome }, async () => {
+    await pairedPhone();
     await program.stop();
     assert.match(program.said, /Stopped\. Nothing is served any more\./);
     const text = await page().sees('This device lost the dashboard program', 15_000);
@@ -1218,7 +1382,7 @@ describe('the program and the page, against the fake game of sc-blackbox-mcp', (
     for (const one of Program.started) {
       assert.ok(!one.said.includes(MADE_UP), 'the program never prints the passphrase');
     }
-    const cookie = await pairOverHttp(url, program.code);
+    const cookie = await pairOverHttp(url, await program.takeCode());
     const model = await modelFrom(url, cookie, () => true);
     assert.ok(!JSON.stringify(model).includes(MADE_UP));
     for (const path of ['/', '/app.js', '/app.css', '/manifest.webmanifest', '/session']) {

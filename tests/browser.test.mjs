@@ -1,7 +1,7 @@
 // Loads the pages in a real Chrome, at three window sizes, and checks what a visitor gets:
 // nothing fails to load, the browser complains about nothing (the security policy blocks
 // nothing the page needs), nothing is wider than the window, and the background behaves.
-// The front page of mcp.development.sc, whose look the repository sc-blackbox-mcp builds and
+// The front page of blackbox.development.sc, whose look the repository sc-blackbox-mcp builds and
 // checks, is loaded at two sizes: it loads whole, with no complaint, and its copy button works.
 //
 // Runs against a local server only (SITE_ORIGIN=http://127.0.0.1:8910). Chrome is found by
@@ -29,9 +29,9 @@ const PAGES = [
 // so the pages are asked to keep moving: that is what ?motion=always is for.
 const address = (page) => page.url ?? `http://${page.host}:${localPort}${page.path}?motion=always`;
 const MCP_ORIGIN = `http://${MCP}:${localPort}`;
-const SETUP = { name: 'setup', url: `${MCP_ORIGIN}/?motion=always`, heading: 'sc-blackbox' };
+const SETUP = { name: 'setup', url: `${MCP_ORIGIN}/?motion=always`, heading: 'SC Blackbox' };
 // The sentence the copy button copies, as the page has it.
-const SENTENCE = 'Install sc-blackbox for me. Follow the instructions at https://mcp.development.sc';
+const SENTENCE = 'Install SC Blackbox for me. Follow the instructions at https://blackbox.development.sc';
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 let chrome, profile, socket, seen;
@@ -88,7 +88,7 @@ before(async () => {
     // The local server answers by name: send both names to this computer.
     `--host-resolver-rules=MAP ${HOME} 127.0.0.1,MAP ${MCP} 127.0.0.1`,
     // The copy button needs the clipboard, which a browser gives to https pages only. The live
-    // site is https; here mcp.development.sc is treated as if it were.
+    // site is https; here blackbox.development.sc is treated as if it were.
     `--unsafely-treat-insecure-origin-as-secure=${MCP_ORIGIN}`,
     // The build machines do not let Chrome set up its sandbox. Only this site's own pages are loaded.
     ...(process.env.CI ? ['--no-sandbox'] : []),

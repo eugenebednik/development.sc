@@ -159,7 +159,7 @@ test('the home page tells search engines the name of the site, as data they can 
 
 test('the home page sends a visitor to the setup instructions, and names the source code', () => {
   const home = pages.find((one) => one.name === join('home', 'index.html'));
-  assert.ok(home.html.includes('<a class="go" href="https://mcp.development.sc">'), 'the button to mcp.development.sc');
+  assert.ok(home.html.includes('<a class="go" href="https://blackbox.development.sc">'), 'the button to blackbox.development.sc');
   assert.match(home.html, /<footer\b[\s\S]*<a href="https:\/\/github\.com\/eugenebednik\/sc-blackbox-mcp">Source code on GitHub<\/a>[\s\S]*<\/footer>/, 'the link to the source code, in the footer');
 });
 
@@ -182,7 +182,7 @@ test('a first visit to the home page loads less than 200 kB', () => {
   assert.ok(bytes < 200_000, `${(bytes / 1000).toFixed(1)} kB`);
 });
 
-// ------------------------------------------------------------------ mcp.development.sc
+// ------------------------------------------------------------------ blackbox.development.sc
 
 // Where site/mcp/ comes from, as tools/sync-mcp-site.mjs wrote it.
 const record = readFileSync(fileURLToPath(new URL('../tools/mcp-site-source.txt', import.meta.url)), 'utf8');
@@ -193,7 +193,7 @@ const mcpFiles = all.filter((file) => isMcp(file) && !file.endsWith('.DS_Store')
 const mcpPages = mcpFiles.filter((inside) => inside.endsWith('.html') && !ownPages.includes(inside)).map((inside) => ({ name: inside, html: readFileSync(join(mcp, inside), 'utf8') }));
 const UNOFFICIAL = 'This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.';
 
-test('mcp.development.sc: site/mcp/ is the built site of sc-blackbox-mcp, exactly as tools/sync-mcp-site.mjs copied it', () => {
+test('blackbox.development.sc: site/mcp/ is the built site of sc-blackbox-mcp, exactly as tools/sync-mcp-site.mjs copied it', () => {
   assert.match(field('commit')[0] ?? '', /^[0-9a-f]{40}$/, 'the source commit is written down');
   assert.equal(field('checkout')[0], 'site/dist as committed', 'the files are those of that commit');
   // The same fingerprint as the tool's: every path with the SHA-256 of its bytes.
@@ -206,14 +206,14 @@ test('mcp.development.sc: site/mcp/ is the built site of sc-blackbox-mcp, exactl
   }
 });
 
-test('mcp.development.sc: every page says that the project is unofficial', () => {
+test('blackbox.development.sc: every page says that the project is unofficial', () => {
   assert.ok(mcpPages.length >= 2, 'the front page and the lists of the skill');
   for (const page of mcpPages) {
     assert.ok(page.html.replace(/\s+/g, ' ').includes(UNOFFICIAL), `${page.name} has the line "${UNOFFICIAL.slice(0, 40)}…"`);
   }
 });
 
-test('mcp.development.sc: the pages have nothing the security policy would block', () => {
+test('blackbox.development.sc: the pages have nothing the security policy would block', () => {
   for (const page of mcpPages) {
     assert.ok(!/<style\b/.test(page.html), `${page.name}: no <style> block`);
     assert.ok(!/\sstyle="/.test(page.html), `${page.name}: no style="…" on an element`);
@@ -231,7 +231,7 @@ test('mcp.development.sc: the pages have nothing the security policy would block
   }
 });
 
-test('mcp.development.sc: the folder of each page of the skill itself answers 404, and the Caddyfile says so', () => {
+test('blackbox.development.sc: the folder of each page of the skill itself answers 404, and the Caddyfile says so', () => {
   const caddyfile = readFileSync(fileURLToPath(new URL('../Caddyfile', import.meta.url)), 'utf8');
   const named = caddyfile.match(/^\s*@own_pages path (.+)$/m)?.[1].trim().split(/\s+/) ?? [];
   for (const inside of ownPages) assert.ok(mcpFiles.includes(inside), `${inside} is there`);

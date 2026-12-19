@@ -342,6 +342,14 @@ document.addEventListener('visibilitychange', () => {
 // Pairing
 // ---------------------------------------------------------------------------------------
 
+/** A wait in words: "30 seconds", "2 minutes". */
+function waitWords(seconds) {
+  if (seconds < 90) {
+    return seconds === 1 ? '1 second' : `${seconds} seconds`;
+  }
+  return `${Math.ceil(seconds / 60)} minutes`;
+}
+
 function pairingProblem(text) {
   const problem = byId('pair-problem');
   problem.hidden = text === '';
@@ -375,10 +383,12 @@ async function pair(code, fromLink) {
     pairingProblem('The program on your PC does not answer. See that it is still running, then type the code again.');
   } else if (answer.reason === 'locked') {
     pairingProblem(
-      `Too many wrong codes. The program on your PC shows a new code now. Wait ${answer.wait_seconds} seconds, then type the new code.`,
+      `Too many wrong codes from this device. Wait ${waitWords(answer.wait_seconds)}, then type the code that the program on your PC shows.`,
     );
   } else if (fromLink) {
     pairingProblem('The code in the link is not the right one any more. Type the code that the program on your PC shows now.');
+  } else if (answer.reason === 'expired') {
+    pairingProblem('That code has expired. The program on your PC shows a new code now: type that one.');
   } else {
     pairingProblem('That is not the code. Look at the dashboard program on your PC and type the code it shows.');
   }

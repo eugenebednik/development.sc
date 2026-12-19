@@ -1,6 +1,6 @@
-# sc-blackbox in Claude Code
+# SC Blackbox in Claude Code
 
-How to add the sc-blackbox server and its skill to Claude Code, see that they are there, and
+How to add the SC Blackbox server and its skill to Claude Code, see that they are there, and
 remove them again.
 
 An MCP server is a helper program that an AI coding assistant starts and talks to. This
@@ -13,10 +13,11 @@ Checked against the official documentation on 2026-12-18:
 - Skills: <https://code.claude.com/docs/en/skills>
 - Plugins: <https://code.claude.com/docs/en/plugins/install>
 
-Not run: the commands below change Claude Code's own configuration, so they were not run on
-the computer this page was written on, a Mac. They follow the documentation above. Only
-`claude plugin validate` was run, on this repository, with Claude Code 2.1.353: see "The
-same as a plugin" below. Nothing on this page was tried on Windows.
+The commands below change Claude Code's own configuration, so the real configuration on the
+computer this page was written on, a Mac, was left alone. Steps 1 and 2 were run with Claude
+Code 2.1.353, with a scratch home folder and a scratch configuration folder in its place, and
+`claude plugin validate` was run on this repository: see "The same as a plugin" below. The
+rest follows the documentation above. Nothing on this page was tried on Windows.
 
 ## Before you start
 
@@ -69,8 +70,9 @@ so the entry names it without a path:
 ```
 
 The entry has no `--live`, so the server reaches only the fake game. That is all you need
-to build and test an app. Add `--live` only when the person asks for a real game by name;
-`sc-blackbox-mcp --help` says what `--live` and `--live-actions` do.
+to build and test an app. Who may add `--live` or `--live-actions`, and when, is written in
+the guide `getting-started`, under "Rules that always apply"; `sc-blackbox-mcp --help` says
+what they do.
 
 ## 2. See that it is connected
 
@@ -78,8 +80,28 @@ to build and test an app. Add `--live` only when the person asks for a real game
 claude mcp get sc-blackbox
 ```
 
-The status it shows is `✔ Connected`. Inside Claude Code, `/mcp` lists the server with the
+```
+sc-blackbox:
+  Scope: User config (available in all your projects)
+  Status: ✔ Connected
+  Type: stdio
+  Command: PROGRAM
+
+To remove this server, run: claude mcp remove sc-blackbox -s user
+```
+
+The line `Status:` says `✔ Connected`. Inside Claude Code, `/mcp` lists the server with the
 number of its tools: 28.
+
+Claude Code starts the server for this check only in a folder it trusts. In the home folder
+it did. In a folder that Claude Code was never opened in, the line reads instead:
+
+```
+  Status: - Not checked (folder not trusted; run `claude` here)
+```
+
+That is no failure. Run the line again in a project you use Claude Code in, or start
+`claude` in a project and type `/mcp`.
 
 ## 3. Add the skill
 
@@ -124,6 +146,10 @@ When it is switched on, the plugin asks for the path of the program. Leave the a
 is when `sc-blackbox-mcp` is on your `PATH`. The plugin does not bring the program itself.
 To remove it: `claude plugin uninstall sc-blackbox@sc-blackbox`, then
 `claude plugin marketplace remove sc-blackbox`.
+
+The plugin's entry starts the program with no arguments, and it cannot take `--live`: the
+entry is in the plugin's own files, which an update writes again. For a real game, remove
+the plugin, add the server by steps 1 to 3 above, and add `--live` to that entry.
 
 These lines need the repository to be public, which it was not when this page was written,
 so they were not run. What was run is the check of the plugin's files:

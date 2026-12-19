@@ -21,7 +21,7 @@ const shared = pathToFileURL(join(site, 'shared')).href;
 const icon = readFileSync(join(site, 'shared', 'icons', 'favicon.svg'), 'utf8');
 
 // What each share picture says. Keep these the same as the page's own name and first line.
-// mcp.development.sc has none: its pages come from the repository sc-blackbox-mcp, which
+// blackbox.development.sc has none: its pages come from the repository sc-blackbox-mcp, which
 // decides what they show when shared (see tools/sync-mcp-site.mjs).
 const CARDS = [
   { file: join(site, 'home', 'share.jpg'), title: 'development.sc', line: "Tools and apps built on Star Citizen's developer APIs." },

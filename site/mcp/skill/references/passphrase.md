@@ -95,9 +95,8 @@ and stays in the history.
 stores nothing. A typed passphrase belongs in the system's key store (on Windows, the
 Credential Manager), never in a settings file, a log, an error text or the app's code.
 
-The example `examples/phone-dashboard` in this project's repository
-(<https://github.com/eugenebednik/sc-blackbox-mcp>) does steps 1 to 3 in its file
-`src/passphrase.ts`. This server does the same in its `setup` command, with one question
+The example `examples/phone-dashboard` does steps 1 to 3 in its file `src/passphrase.ts`.
+The guide `building-apps`, under "Where the example's files are", says where you have it. This server does the same in its `setup` command, with one question
 before it relies on the game's file.
 
 ## Every refusal, and what to tell the player

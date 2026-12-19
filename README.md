@@ -1,10 +1,10 @@
 # development.sc
 
-The home page for Star Citizen development projects, and `mcp.development.sc`, the setup
+The home page for Star Citizen development projects, and `blackbox.development.sc`, the setup
 instructions for sc-blackbox. One small web server on Fly.io (app `development-sc`, one machine
 in `iad` that sleeps when nobody visits) serves both names.
 
-The pages of `mcp.development.sc` are not made here: they are the built site of the repository
+The pages of `blackbox.development.sc` are not made here: they are the built site of the repository
 [sc-blackbox-mcp](https://github.com/eugenebednik/sc-blackbox-mcp), copied in with
 `tools/sync-mcp-site.mjs` (see "The setup instructions" below). This repository serves them.
 
@@ -13,7 +13,7 @@ The pages of `mcp.development.sc` are not made here: they are the built site of 
 | path | what it is |
 | --- | --- |
 | `site/home/` | the pages of `development.sc` |
-| `site/mcp/` | everything `mcp.development.sc` serves: the built site of sc-blackbox-mcp, copied by `tools/sync-mcp-site.mjs`. Never changed by hand |
+| `site/mcp/` | everything `blackbox.development.sc` serves: the built site of sc-blackbox-mcp, copied by `tools/sync-mcp-site.mjs`. Never changed by hand |
 | `site/shared/` | the home page's look: `site.css`, the moving background (`drift/`), the typeface (`fonts/`) and the "page not found" page; and the icons (`icons/`), which both names serve |
 | `Caddyfile` | the web server's settings: which folder answers which name, headers, redirects |
 | `Dockerfile` | builds the image that Fly runs |
@@ -44,8 +44,8 @@ Docker, Node 22 or newer, and Chrome. What it checks:
 | --- | --- |
 | `tests/pages.test.mjs` | what the home page and the "page not found" page must hold: title, description, one main heading, the two notices word for word, nothing the security policy would block, and a first visit under 200 kB. For `site/mcp/`: that it is exactly what the tool copied, that every page says the project is unofficial and has nothing the security policy would block. No file of either holds an e-mail address |
 | the W3C's HTML checker | the pages are valid HTML, those of `site/mcp/` too |
-| `tests/server.test.mjs` | what the server answers under each name: pages, shared files and their kinds, the "page not found" page, headers, redirects, robots.txt, that AI assistants get the page. Under `mcp.development.sc`, everything `site/serving.md` of sc-blackbox-mcp asks: the kind of each file, the headers, `no-cache` with an ETag and a 304, CORS on Markdown and text, 405, the redirects of folders, the same bytes for every reader |
-| `tests/browser.test.mjs` | the pages in a real Chrome at 1440, 390 and 320 pixels: nothing fails to load, the browser complains about nothing, nothing is wider than the window, the stars twinkle, and a visitor who asked for less motion gets the still picture. The front page of `mcp.development.sc` at 1440 and 390: nothing fails to load, no complaint, and the copy button copies |
+| `tests/server.test.mjs` | what the server answers under each name: pages, shared files and their kinds, the "page not found" page, headers, redirects, robots.txt, that AI assistants get the page. Under `blackbox.development.sc`, everything `site/serving.md` of sc-blackbox-mcp asks: the kind of each file, the headers, `no-cache` with an ETag and a 304, CORS on Markdown and text, 405, the redirects of folders, the same bytes for every reader |
+| `tests/browser.test.mjs` | the pages in a real Chrome at 1440, 390 and 320 pixels: nothing fails to load, the browser complains about nothing, nothing is wider than the window, the stars twinkle, and a visitor who asked for less motion gets the still picture. The front page of `blackbox.development.sc` at 1440 and 390: nothing fails to load, no complaint, and the copy button copies |
 
 When a browser check fails, its screenshots are in `test-output/`.
 
@@ -55,15 +55,15 @@ The same server checks run against the live site with:
 SITE_ORIGIN=live node --test tests/server.test.mjs
 ```
 
-The checks of `mcp.development.sc` that need the built site of sc-blackbox-mcp form the group
+The checks of `blackbox.development.sc` that need the built site of sc-blackbox-mcp form the group
 "after the release". Against a live site that does not have it yet, leave them out with
 `BEFORE_RELEASE=1`.
 
-## The setup instructions (mcp.development.sc)
+## The setup instructions (blackbox.development.sc)
 
 The repository sc-blackbox-mcp builds its site into its folder `site/dist/` and checks it
 there; its `site/serving.md` says what the web server must do. This repository copies that
-folder and serves it: the block of `mcp.development.sc` in the `Caddyfile` follows
+folder and serves it: the block of `blackbox.development.sc` in the `Caddyfile` follows
 `serving.md`, and `tests/server.test.mjs` checks every rule of it.
 
 To serve a new version of that site, on a new branch:
@@ -110,11 +110,11 @@ The server answers by host name, so ask it with the name:
 
 ```sh
 curl -H 'Host: development.sc' http://127.0.0.1:8910/
-curl -H 'Host: mcp.development.sc' http://127.0.0.1:8910/
+curl -H 'Host: blackbox.development.sc' http://127.0.0.1:8910/
 ```
 
 To see it in Chrome, start Chrome with
-`--host-resolver-rules="MAP development.sc 127.0.0.1,MAP mcp.development.sc 127.0.0.1"`
+`--host-resolver-rules="MAP development.sc 127.0.0.1,MAP blackbox.development.sc 127.0.0.1"`
 and open `http://development.sc:8910/`.
 
 ## Releases
@@ -137,32 +137,34 @@ fly tokens create deploy -a development-sc | gh secret set FLY_API_TOKEN -R euge
 ```
 
 A release by hand, from this folder, is `fly deploy --ha=false`. After any release, open
-https://development.sc and https://mcp.development.sc and look at both, on a phone too.
+https://development.sc and https://blackbox.development.sc and look at both, on a phone too.
 
 ## For search engines and shared links
 
 * Each name has a `robots.txt` that lets every robot in and names its `sitemap.xml`. A new page
-  of the home page goes into its sitemap. Those of `mcp.development.sc` come with its built site.
+  of the home page goes into its sitemap. Those of `blackbox.development.sc` come with its built site.
 * Every page names its own address (`rel="canonical"`), and has a title and a description of its
   own. The home page also gives the site's name as data (`application/ld+json`).
 * A link to the home page shared in a chat or on a social site shows the page's title, one line
   and `share.jpg` (1200 by 630). The words on the picture are in
-  `tools/render-share-pictures.mjs`. The pages of `mcp.development.sc` decide for themselves.
+  `tools/render-share-pictures.mjs`. The pages of `blackbox.development.sc` decide for themselves.
 * The icons (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`) are in `site/shared/icons/`
   and are served at the top of both names.
 
 ## Rules of the site
 
 * No person's name, no e-mail address, no game artwork or logo. The two notices in the footer
-  stay on every page of the home page, in their wording; every page of `mcp.development.sc`
+  stay on every page of the home page, in their wording; every page of `blackbox.development.sc`
   says that the project is unofficial and independent.
 * Whatever moves must stay light on the graphics card: see "The beat" in `NOTES.md` before
   changing the background.
-* `mcp.development.sc` is read by AI agents. Its DNS record stays "DNS only" at Cloudflare, and
+* `blackbox.development.sc` is read by AI agents. Its DNS record stays "DNS only" at Cloudflare, and
   nothing that blocks bots may stand in front of it. Every reader gets the same bytes, and every
   file is sent with `Cache-Control: no-cache`, never `immutable`: a correction to the install
   steps must reach every agent at once.
 * `www.development.sc` and the app's own `fly.dev` address only redirect to `development.sc`.
-* Browsers are told to use https for `development.sc` and `mcp.development.sc` themselves, not
+* `mcp.development.sc`, the setup site's first name, only redirects to the same address on
+  `blackbox.development.sc`, for agents and people who still have the old one. Keep its DNS records.
+* Browsers are told to use https for `development.sc` and `blackbox.development.sc` themselves, not
   for every name under them. An app on a home network may get a name under `development.sc`
   and have no https. Do not add `includeSubDomains` to the header.

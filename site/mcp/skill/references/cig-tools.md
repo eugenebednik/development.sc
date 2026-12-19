@@ -13,6 +13,16 @@ handles the three hard parts of a client. Where your app has to choose, do what 
 | **Telemetry Viewer** | A Windows desktop application that shows the live data. "The viewer is also a reference client." (SDK, `docs/telemetry-viewer.md`, lines 3 to 8) | In the SDK, release sc-5.0.4, folder `tools/telemetry-viewer/`. Below, `V/` stands for that folder. |
 | **StarDeck** | A plugin for the Stream Deck, a pad of keys with small displays | <https://github.com/cig-oss/sc-stardeck-plugin>, release v1.0.1. Below, `S/` stands for its folder `crates/sc-streamdeck/src/`. |
 
+Both are also ready for players to use. When the person asks for what one of them does,
+offer it before you build anything: the guide `building-apps`, under "CIG's own tools
+first", says what each does and how a player gets it. This guide is about their source.
+
+The quotes from `docs/telemetry-viewer.md` are from CIG's page about the viewer. This server
+does not carry that page, so `sdk_docs` cannot show it. Read it in CIG's repository:
+<https://github.com/cig-oss/starcitizen-sdk/blob/sc-5.0.4/docs/telemetry-viewer.md>. The
+viewer's source is there too, in the folder
+<https://github.com/cig-oss/starcitizen-sdk/tree/sc-5.0.4/tools/telemetry-viewer>.
+
 Everything here was read in the source. Neither tool was run: both are for Windows, and
 one needs a Stream Deck.
 

@@ -1,11 +1,11 @@
 ---
 title: Adding an API to this server
-summary: Read this only when you extend sc-blackbox-mcp itself. How a second API of the SDK becomes a module with its reference, documents, guides and tools.
+summary: Read this only when you extend SC Blackbox itself. How a second API of the SDK becomes a module with its reference, documents, guides and tools.
 order: 90
 ---
 # Adding an API to this server
 
-This guide is for people who work on sc-blackbox-mcp itself. If you are building an app, you
+This guide is for people who work on SC Blackbox itself. If you are building an app, you
 do not need it.
 
 CIG's SDK has one API today, game telemetry. When it gets another, the server takes it as
@@ -56,6 +56,7 @@ Make a folder `src/<id>/` and implement the trait `ApiModule` from `src/api.rs`:
 | `guides` | `embedded_guides(self.id())`: the files in `guides/<id>/`. |
 | `tools` | The module's tools. |
 | `first_steps` | The first calls to make, for `sdk_overview`. |
+| `beyond_the_schemas` | Optional. Where an agent finds the names that are not in the schemas, such as those of the SDK's crates. `sdk_describe` and `sdk_reference_search` add it to an answer that found nothing. |
 
 `src/telemetry/mod.rs` is the model.
 

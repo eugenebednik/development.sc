@@ -1,6 +1,6 @@
-# sc-blackbox in any other MCP client
+# SC Blackbox in any other MCP client
 
-How to add the sc-blackbox server and its guidance to an agent that has no page of its own
+How to add the SC Blackbox server and its guidance to an agent that has no page of its own
 here. Every agent that can start a local MCP server can use it.
 
 An MCP server is a helper program that an AI coding assistant starts and talks to. This
@@ -70,8 +70,9 @@ Most agents take it as JSON in this shape:
 ```
 
 The entry has no `--live`, so the server reaches only the fake game. That is all you need
-to build and test an app. Add `--live` only when the person asks for a real game by name;
-`sc-blackbox-mcp --help` says what `--live` and `--live-actions` do.
+to build and test an app. Who may add `--live` or `--live-actions`, and when, is written in
+the guide `getting-started`, under "Rules that always apply"; `sc-blackbox-mcp --help` says
+what they do.
 
 ## 2. See that it is connected
 

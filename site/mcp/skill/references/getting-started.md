@@ -68,16 +68,16 @@ time.
 3. `telemetry_fields` with `ids` set to `["speed", "alt", "h2_fuel", "gear"]`:
 
    ```
-   "speed":   { "text": "0.0 km/h", "value": 0.0, "unit": "km/h" },
+   "speed":   { "text": "0.0 km/h", "value": 0.0, "unit": "km/h", "raw": 0.0 },
    "alt":     { "text": "190 m", "value": 190.0, "unit": "m" },
-   "h2_fuel": { "text": "97%", "value": 0.97, "unit": "%" },
+   "h2_fuel": { "text": "97%", "value": 97.0, "unit": "%", "raw": 0.97 },
    "gear":    { "text": "DEPLOYED", "value": { "ordinal": 3, "name": "DEPLOYED" } }
    ```
 
    Two seconds later the made-up ship has left the atmosphere, and the same call answers:
 
    ```
-   "speed": { "text": "792.0 km/h", "value": 220.0, "unit": "km/h" },
+   "speed": { "text": "792.0 km/h", "value": 792.0, "unit": "km/h", "raw": 220.0 },
    "alt":   { "text": "—", "no_data": true },
    ```
 
@@ -105,12 +105,22 @@ to do.
 | Show telemetry on a phone, tablet or second computer | `other-devices` |
 | See how CIG's own two tools do all this | `cig-tools` |
 | Pin to a game version | `versions` |
+| Move this server to a new release of CIG's SDK | `updating-the-sdk` |
 | Add another API to this server | `adding-an-api` |
 
 ## Rules that always apply
 
 - The fake game is the default. A real game can be reached only when the person started this
-  server with `--live`. You cannot switch that on.
+  server with `--live`.
+- **Who may switch on live mode, and when.** Live mode is two arguments in this server's
+  entry in your agent's configuration: `--live` lets the server reach a real game, and
+  `--live-actions` lets it send actions to one. The entry that the install writes has
+  neither. Never switch on `--live` or `--live-actions` unless the person asked for exactly
+  that. "Use my game" asks for `--live` only, not for `--live-actions`. Do not suggest
+  `--live-actions`, and do not ask for `--live` before the app works against the fake game.
+  The person may add either to the entry themselves at any time. A change to the entry
+  takes effect when the agent is started again. This rule is written here only; other
+  documents point here.
 - Never ask the person for the game's passphrase, and never pass it to a tool. The person
   runs `sc-blackbox-mcp setup` once in a terminal: it finds the passphrase in the game's own
   profile, or lets them type it there, hidden. Only a made-up passphrase for the fake game

@@ -1,5 +1,5 @@
 /*
-  The look of mcp.development.sc.
+  The look of blackbox.development.sc.
 
   Every colour, font and measure of the site is a custom property in this first block.
   The names of the five tones are those of development.sc, the home page this site
@@ -284,6 +284,42 @@ strong {
   .copy {
     transition: background-color 120ms, color 120ms;
   }
+}
+
+/* The facts about the project: a quiet row of links under the sentence. The server of the
+   site writes a value after each name (site/serving.md); without values the row is links. */
+.facts {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: var(--hairline) solid var(--line-faint);
+  font-size: var(--size-small);
+  color: var(--text-quiet);
+}
+
+.facts ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facts li + li {
+  margin-top: 0;
+}
+
+.facts a {
+  color: var(--text-quiet);
+}
+
+.facts a:hover {
+  color: var(--text);
+}
+
+.facts [data-fact] {
+  color: var(--text);
+  white-space: nowrap;
 }
 
 /* ------------------------------------------------------------------ the list of the page's parts */

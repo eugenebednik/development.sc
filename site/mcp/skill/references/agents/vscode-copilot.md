@@ -1,6 +1,6 @@
-# sc-blackbox in VS Code with GitHub Copilot
+# SC Blackbox in VS Code with GitHub Copilot
 
-How to add the sc-blackbox server and its skill to GitHub Copilot in Visual Studio Code,
+How to add the SC Blackbox server and its skill to GitHub Copilot in Visual Studio Code,
 see that they are there, and remove them again.
 
 An MCP server is a helper program that an AI coding assistant starts and talks to. This
@@ -78,8 +78,9 @@ which the documentation says will be removed in February 2027. Do not use it for
 entry.
 
 The entry has no `--live`, so the server reaches only the fake game. That is all you need
-to build and test an app. Add `--live` only when the person asks for a real game by name;
-`sc-blackbox-mcp --help` says what `--live` and `--live-actions` do.
+to build and test an app. Who may add `--live` or `--live-actions`, and when, is written in
+the guide `getting-started`, under "Rules that always apply"; `sc-blackbox-mcp --help` says
+what they do.
 
 ## 2. See that it is connected
 
@@ -124,6 +125,10 @@ Run **Chat: Install Plugin from Source** from the Command Palette and give the a
 `https://github.com/eugenebednik/sc-blackbox-mcp`. VS Code clones the repository and
 installs the plugin. Its entry starts the program by its short name, so `sc-blackbox-mcp`
 must be on your `PATH`. The plugin does not bring the program itself.
+
+The plugin's entry starts the program with no arguments, and it cannot take `--live`: the
+entry is in the plugin's own files, which an update writes again. For a real game, remove
+the plugin, add the server by steps 1 to 3 above, and add `--live` to that entry.
 
 That needs the repository to be public, which it was not when this page was written, so it
 was not run. The plugin's two files, `plugin.json` and `mcp.json`, were checked against the

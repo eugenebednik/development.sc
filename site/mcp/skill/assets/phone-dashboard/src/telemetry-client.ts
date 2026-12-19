@@ -255,6 +255,50 @@ export function parseAddress(text: string): AddressCheck {
   return { ok: true, address: `${match[1]}:${port}` };
 }
 
+/** The game's own port, the one in DEFAULT_GAME_ADDRESS. */
+export const GAME_PORT = 2942;
+
+/** The names of this computer that a fake game's address may have. */
+const THIS_COMPUTER = ['127.0.0.1', 'localhost', '[::1]'];
+
+export type FakeGameAddressCheck =
+  | { ok: true; address: string }
+  | { ok: false; reason: 'not_an_address' | 'not_this_computer' | 'game_port'; message: string };
+
+/**
+ * Checks the address given to an app's switch for the fake game, such as `--mock HOST:PORT`.
+ *
+ * The fake game of sc-blackbox-mcp runs on this computer, at 127.0.0.1 and a port the
+ * system picks, and prints that address when it starts. So this takes only an address on
+ * this computer, and never the game's own port. In that mode an app sends the made-up
+ * passphrase from its command line and calls every value made up: pointed at the real
+ * game, it would do both with the real game.
+ */
+export function parseFakeGameAddress(text: string): FakeGameAddressCheck {
+  const parsed = parseAddress(text);
+  if (!parsed.ok) {
+    return { ok: false, reason: 'not_an_address', message: parsed.message };
+  }
+  const colon = parsed.address.lastIndexOf(':');
+  const host = parsed.address.slice(0, colon).toLowerCase();
+  const port = Number(parsed.address.slice(colon + 1));
+  if (!THIS_COMPUTER.includes(host)) {
+    return {
+      ok: false,
+      reason: 'not_this_computer',
+      message: `${parsed.address} is not this computer. The fake game runs on this computer: give the address it printed, such as 127.0.0.1:54638`,
+    };
+  }
+  if (port === GAME_PORT) {
+    return {
+      ok: false,
+      reason: 'game_port',
+      message: `${GAME_PORT} is the game's own port. --mock is only for the fake game, so that a passphrase from the command line never reaches the real game`,
+    };
+  }
+  return { ok: true, address: `${host}:${port}` };
+}
+
 // ---------------------------------------------------------------------------------------
 // The schedule for trying again
 // ---------------------------------------------------------------------------------------

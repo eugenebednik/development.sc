@@ -1,6 +1,6 @@
 ---
 title: A phone, tablet or second computer
-summary: Read this before you design an app that shows telemetry on another device of the player's. What CIG's documents say, what follows for the app, and what no document says.
+summary: Read this before you design an app that shows telemetry on another device of the player's. What CIG's documents say, what follows for the app, what no document says, and what to do when the phone cannot open the page.
 order: 80
 ---
 # A phone, tablet or second computer
@@ -60,10 +60,10 @@ kind. Then build it as they decide.
 
 ## How this project's example does it
 
-`examples/phone-dashboard` in this project's repository
-(<https://github.com/eugenebednik/sc-blackbox-mcp>) is a program for the gaming PC that reads
-the telemetry there and serves one page to the home network. It is worked through in the
-guide `building-apps`.
+`examples/phone-dashboard` is a program for the gaming PC that reads the telemetry there
+and serves one page to the home network. You have its files already: the guide
+`building-apps`, under "Where the example's files are", says where. It is worked through in
+that guide.
 
 - The game's own option stays at **Local Only**. The program connects to `127.0.0.1` on
   the PC, and the passphrase never leaves the PC.
@@ -85,10 +85,40 @@ guide `building-apps`.
   ```
 
 - A device sees values only after the player typed the pairing code from the PC's window
-  into the page: 6 digits, a 30-second lock after 5 wrong codes, at most 8 devices. Before
-  that, the page's data address answers `401` "This device is not paired."
+  into the page: 6 digits, good for one device and for 5 minutes. A device that types 5
+  wrong codes waits 30 seconds, twice as long each time it does so again, up to an hour;
+  other devices need not wait. At most 8 devices are paired. Before that, the page's data
+  address answers `401` "This device is not paired."
 - The page only shows values. It has no button that sends an action.
 - When the program stops, it serves nothing any more.
+
+## When the phone cannot open the page
+
+On a Windows gaming PC this is the likeliest first failure, and nothing on the phone says
+why. So the app's README has a part "If the phone cannot open the page" with the points
+below, and when the app serves on the home network, it says the first two itself, before
+the pairing code. These are the points of the example's README, for a program run with
+Node.js:
+
+- **The same Wi-Fi.** The phone must be on the same Wi-Fi as the PC. "A guest Wi-Fi often
+  keeps devices apart."
+- **The question of the Windows firewall.** The first time the program listens on the home
+  network, Windows may ask about Node.js. "Allow it for private networks. If you chose
+  otherwise: Windows Security > Firewall & network protection > Allow an app through
+  firewall, and tick Node.js for Private."
+- **A private network.** "Does Windows treat your network as private? Settings > Network &
+  Internet, your connection, network profile: Private."
+- **More than one address.** On a PC with more than one home-network address, the app
+  says so when it starts, names the others, and takes `--host` to choose one.
+- **The QR code.** If the camera does not read it, the player types the address from the
+  app's window into the phone's browser, then the code.
+- **The port.** If the port is taken, the app says so and takes another with `--port`.
+
+The example's program says the first point ("On your phone, on the same Wi-Fi as this PC")
+and the fourth, but not the second. When you copy it, add a line such as "If Windows asks
+about Node.js, allow it for private networks, or the phone cannot open the page." Its
+README, which has all six points, is not in the skill. None of this was tried on Windows
+here.
 
 ## What to ask the person, and what to decide yourself
 

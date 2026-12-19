@@ -26,8 +26,8 @@ import {
   lookUpIn,
   missInWords,
 } from './passphrase.ts';
-import { Pairing, spaced } from './pairing.ts';
-import { DEFAULT_GAME_ADDRESS, TelemetryClient, parseAddress, parsePassphrase } from './telemetry-client.ts';
+import { CODE_LIFETIME_MS, Pairing, spaced } from './pairing.ts';
+import { DEFAULT_GAME_ADDRESS, TelemetryClient, parseFakeGameAddress, parsePassphrase } from './telemetry-client.ts';
 import type { ConnectionStatus, Frame } from './telemetry-client.ts';
 import { WebServer } from './web-server.ts';
 
@@ -44,7 +44,8 @@ With your own game on this PC (Game Telemetry must be set to Yes in the game):
 With the fake game (start it first with: sc-blackbox-mcp mock --passphrase test-passphrase):
   node src/server.ts --mock HOST:PORT --passphrase test-passphrase
 
-  --mock HOST:PORT     Read the fake game at the address it printed, not the game.
+  --mock HOST:PORT     Read the fake game at the address it printed, not the game. It
+                       must be on this PC: 127.0.0.1, localhost or [::1].
   --passphrase TEXT    With --mock only: the made-up passphrase you gave the fake game.
                        Never the real game's.
   --game-port N        The game's port, if you changed it in the game. Default 2942.
@@ -209,6 +210,20 @@ function explain(options: Options, gameAddress: string, url: string, onlyThisPc:
   const serves = onlyThisPc
     ? `It serves one page at ${url}, to this PC only. A phone cannot open it.`
     : `It serves one page at ${url}, on your home network only.`;
+  // What crosses the network, and the question CIG's documents leave open, apply only when
+  // the page leaves this PC.
+  const know = onlyThisPc
+    ? `  - Nothing leaves this PC: the page is served to this PC only. There is no account and
+    nobody's server.
+  - The page only shows values. It cannot do anything in the game.`
+    : `  - The page is not encrypted, like the game's own telemetry. Others on the same
+    network could read it. Use this only on a network that you trust, such as your own
+    at home.
+  - Nothing is sent to the internet. There is no account and nobody's server.
+  - The page only shows values. It cannot do anything in the game.
+  - CIG's licence asks to keep telemetry on the player's device and connected local
+    peripherals. No CIG document says whether a phone on your home network counts as
+    one. You decide whether to switch this on.`;
   say(`Ship dashboard: your ship's instruments on your phone. Unofficial; for Star Citizen.
 
 What this program does once you start it
@@ -221,14 +236,7 @@ What this program does once you start it
      the names of your ship and of the place you are in. It never sends the passphrase.
 
 What you should know
-  - The page is not encrypted, like the game's own telemetry. Others on the same
-    network could read it. Use this only on a network that you trust, such as your own
-    at home.
-  - Nothing is sent to the internet. There is no account and nobody's server.
-  - The page only shows values. It cannot do anything in the game.
-  - CIG's licence asks to keep telemetry on the player's device and connected local
-    peripherals. No CIG document says whether a phone on your home network counts as
-    one. You decide whether to switch this on.
+${know}
 `);
 }
 
@@ -264,9 +272,12 @@ async function run(options: Options): Promise<void> {
   const fake = options.mock !== null;
   let gameAddress = DEFAULT_GAME_ADDRESS.replace(/:\d+$/, `:${options.gamePort}`);
   if (options.mock !== null) {
-    const parsed = parseAddress(options.mock);
+    const parsed = parseFakeGameAddress(options.mock);
     if (!parsed.ok) {
-      throw new Refusal(`--mock: ${parsed.message}.`);
+      throw new Refusal(
+        `--mock: ${parsed.message}.` +
+          (parsed.reason === 'game_port' ? '\nFor your own game, start this program without --mock: it finds the passphrase itself.' : ''),
+      );
     }
     gameAddress = parsed.address;
   }
@@ -305,7 +316,7 @@ async function run(options: Options): Promise<void> {
 
   // The page.
   const pairing = new Pairing(options.stateFile, (code) => {
-    say(`\n[${clock()}] Too many wrong codes were typed. There is a new code now.`);
+    say(`\n[${clock()}] A device typed a code that had expired: a code works for ${CODE_LIFETIME_MS / 60_000} minutes. There is a new code now.`);
     showPairing(url, code, choice.onlyThisPc);
   });
   if (options.forgetDevices) {
@@ -322,6 +333,8 @@ async function run(options: Options): Promise<void> {
       if (pairing.saveProblem !== null) {
         say(`           It could not be remembered for next time (${pairing.saveProblem}).`);
       }
+      say('           That code is used up. For one more device, use the new one:');
+      showPairing(url, pairing.code, choice.onlyThisPc);
     },
   });
   try {

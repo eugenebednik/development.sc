@@ -126,7 +126,7 @@ export class Chrome {
    * Opens a page as a new device would: with no cookies of an earlier page, unless
    * `sameDeviceAs` names a page whose cookies it shares.
    */
-  async open(url: string, size: { width: number; height: number }, sameDeviceAs?: Page): Promise<Page> {
+  async open(url: string, size: { width: number; height: number; scale?: number }, sameDeviceAs?: Page): Promise<Page> {
     const device =
       sameDeviceAs?.device ?? String((await this.send('Target.createBrowserContext')).browserContextId);
     const { targetId } = await this.send('Target.createTarget', { url: 'about:blank', browserContextId: device });
@@ -136,7 +136,7 @@ export class Chrome {
     await page.send('Page.enable');
     await page.send('Runtime.enable');
     await page.send('Log.enable');
-    await page.resize(size.width, size.height);
+    await page.resize(size.width, size.height, size.scale);
     // Still pictures: no blinking, no sliding bars.
     await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await page.send('Page.navigate', { url });

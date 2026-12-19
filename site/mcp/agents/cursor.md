@@ -1,6 +1,6 @@
-# sc-blackbox in Cursor
+# SC Blackbox in Cursor
 
-How to add the sc-blackbox server and its skill to Cursor, see that they are there, and
+How to add the SC Blackbox server and its skill to Cursor, see that they are there, and
 remove them again.
 
 Cursor's documentation now calls the product Grok Build: on 2026-12-18 the address
@@ -60,12 +60,17 @@ beside them:
 {
   "mcpServers": {
     "sc-blackbox": {
+      "type": "stdio",
       "command": "PROGRAM",
       "args": []
     }
   }
 }
 ```
+
+The documentation contradicts itself on `"type"`: its table of the fields of a local
+server marks it as required, with the value `"stdio"`, and its examples leave it out. The
+entry above has it, which fits both.
 
 For one project only, the same content goes into `.cursor/mcp.json` in the project's folder.
 
@@ -77,8 +82,9 @@ grok mcp add sc-blackbox -- PROGRAM
 ```
 
 The entry has no `--live`, so the server reaches only the fake game. That is all you need
-to build and test an app. Add `--live` only when the person asks for a real game by name;
-`sc-blackbox-mcp --help` says what `--live` and `--live-actions` do.
+to build and test an app. Who may add `--live` or `--live-actions`, and when, is written in
+the guide `getting-started`, under "Rules that always apply"; `sc-blackbox-mcp --help` says
+what they do.
 
 ## 2. See that it is connected
 

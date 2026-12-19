@@ -22,7 +22,7 @@ In a page, the shared files are named
 
 **sc-blackbox is released:** the home page has its button to the setup instructions again,
 and the first line of its footer links the source code of sc-blackbox-mcp on GitHub.
-mcp.development.sc no longer uses this design: it serves the built site of sc-blackbox-mcp,
+blackbox.development.sc no longer uses this design: it serves the built site of sc-blackbox-mcp,
 with its own look, copied into `site/mcp/` by `tools/sync-mcp-site.mjs` (`README.md`, "The
 setup instructions").
 

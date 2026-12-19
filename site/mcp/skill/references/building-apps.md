@@ -1,6 +1,6 @@
 ---
 title: Building an app
-summary: Read this when the person says "build me an app that ...". The kinds of app and a sound design for each, what to ask, what to decide yourself, how the app gets the passphrase, what an app may not do, and the phone dashboard worked through in full.
+summary: Read this when the person says "build me an app that ...". CIG's own tools to offer first, the kinds of app and a sound design for each, what to ask, what to decide yourself, how the app gets the passphrase, what an app may not do, and the phone dashboard worked through in full.
 order: 20
 ---
 # Building an app
@@ -8,20 +8,91 @@ order: 20
 Read this when the person says "build me an app that ...". It takes you from that sentence to
 an app that runs on their gaming PC and keeps to CIG's licence.
 
-Only one of the five kinds below exists as a tested example: the phone dashboard, in
-`examples/phone-dashboard` of this project's repository
-(<https://github.com/eugenebednik/sc-blackbox-mcp>). It was run against the fake game on
+Only one of the five kinds below exists as a tested example: the phone dashboard,
+`examples/phone-dashboard` of this project's repository. It was run against the fake game on
 macOS. It was not run on Windows, with a real game or on a real phone. The other four kinds
 are designs: nothing was built for them. Where a line was not tried, it says so.
 
 ## The order of work
 
-1. Find the kind of app in "The kinds of app" below.
-2. Ask the person the few things only they know ("What to ask").
-3. Decide the rest yourself ("What to decide without asking").
-4. Build and test against the fake game. You need no game and no passphrase for this.
-5. Hand it over with one command to start it and a README ("Hand-over").
-6. Only then, with the person at their PC, try it with the real game.
+1. Look whether one of CIG's own tools does it already ("CIG's own tools first"). If one
+   does, tell the person, and build only if they want what it does not do.
+2. Find the kind of app in "The kinds of app" below.
+3. Ask the person the few things only they know ("What to ask").
+4. Decide the rest yourself ("What to decide without asking").
+5. Build and test against the fake game. You need no game and no passphrase for this.
+6. Hand it over with one command to start it and a README ("Hand-over").
+7. Only then, with the person at their PC, try it with the real game.
+
+## CIG's own tools first
+
+CIG publishes two tools for players that use the telemetry service. When one of them does
+what the person asks for, say so before you build anything: it is CIG's own, it is ready,
+and the person installs it like any other program. Then build only if they want something
+it does not do, such as another device, other values or a look of their own.
+
+- **Keys on a Stream Deck**, such as "put my landing gear on a button of my Stream Deck":
+  CIG's **StarDeck**, a plugin for Elgato's Stream Deck. "Its keys show live values from
+  the running game ... A key press sends an action back to the game." Among its keys are
+  "Trigger Action: Sends one game action, such as landing gear or lights." and "State
+  Toggle: Shows whether a ship system is on or off, and switches it." The player gets it
+  from Elgato: "To use StarDeck, download and install it from the Elgato Marketplace." It
+  needs Windows 10 or later and the Stream Deck app 7.1 or later. (StarDeck's `README.md`,
+  release v1.0.1, lines 3 to 5, 15 to 16, 20 to 21 and 41 to 42, at
+  <https://github.com/cig-oss/sc-stardeck-plugin>.)
+- **The values on the gaming PC's own screen, or on a second screen of that PC**: CIG's
+  **Telemetry Viewer**, a Windows desktop application. It "shows the live data in a
+  dashboard and in a raw data view" (SDK, `docs/telemetry-viewer.md`, lines 3 to 5), and
+  has a Trigger button for each action on the game's list (guide `cig-tools`). It comes
+  with the SDK's release: "Download it from Releases: the release ZIP has it at
+  `bin/telemetry-viewer.exe`." (SDK, `README.md`, lines 27 to 29; `sdk_docs` with the topic
+  `readme` shows them.) The release is
+  <https://github.com/cig-oss/starcitizen-sdk/releases/tag/sc-5.0.4>.
+
+Tell the person in two or three sentences what the tool does and where they get it. Neither
+tool was run here: both are for Windows, and one needs a Stream Deck. What they do is read
+from their documents and their source.
+
+## Where the example's files are
+
+You have them already. The program `sc-blackbox-mcp` carries the example and CIG's two
+schema files inside it, so you need neither the network nor this project's repository.
+
+- **With the skill `sc-blackbox`**, they are in its folder: the example in
+  `assets/phone-dashboard`, and the schema files, with CIG's `LICENSE` and `NOTICE`, in
+  `references/sdk`.
+- **With only this server's tools**, have the program write the same folder. Run this in a
+  folder outside the app, such as a temporary one:
+
+  ```
+  sc-blackbox-mcp skill sc-files
+  ```
+
+  ```
+  Wrote the skill sc-blackbox to sc-files/sc-blackbox
+    New: 59 files.
+    The skill starts at sc-files/sc-blackbox/SKILL.md
+  An assistant finds the skill when that folder is inside its skills folder. Start a new session in the assistant so that it reads it.
+  ```
+
+  `sc-files` is no skills folder, so nothing is installed, and the last line does not
+  apply. The example is now in `sc-files/sc-blackbox/assets/phone-dashboard`, and the
+  schema files are in `sc-files/sc-blackbox/references/sdk`. `SKILL.md` there, under "The
+  example app in this skill", says how to copy the example into a new app. If your shell
+  does not find `sc-blackbox-mcp`, use the full path that the server's entry in your
+  agent's configuration names.
+
+Where a guide says `examples/phone-dashboard`, it means that folder. Its client,
+`src/telemetry-client.ts`, is the same file as `examples/typescript/src/telemetry-client.ts`,
+the client of a second, smaller example that only the repository has. The repository,
+<https://github.com/eugenebednik/sc-blackbox-mcp>, also has the example's README, with
+pictures.
+
+Steps 4 and 5 assume that your commands run on the person's computer, where the server and
+its fake game are. If they run somewhere else, such as a container of your own, they cannot
+reach the fake game. Then check values and failures with the server's `telemetry_` tools,
+hand over the files with the one command that runs the tests, ask the person to run it and
+to tell you what it prints, and say that you ran nothing yourself.
 
 ## What an app may not do
 
@@ -97,14 +168,19 @@ Ask one question at a time, and only these:
    every call, asks for the list of actions, reads the stream, and tries again after a lost
    connection. In Rust this is the SDK's own crate. In another language you write it from
    the two schema files: the guide `other-languages` says how, and
-   `examples/typescript/src/telemetry-client.ts` is one to copy.
+   `src/telemetry-client.ts` of the example is one to copy.
 2. **A passphrase finder.** See "How the passphrase reaches the app".
 3. **A state the player can read.** Never a blank screen. The guide `connection` lists every
    state and what to tell the player in each.
 4. **Values read correctly.** A value the game did not send is "no data", shown as "—",
    never as zero (guide `frames`). Texts follow the SDK's field catalog (guide `fields`).
 5. **A switch for the fake game**, such as `--mock HOST:PORT`. In that mode the app must not
-   read the real passphrase at all, so that the real one can never reach a fake game.
+   read the real passphrase at all, so that the real one can never reach a fake game. It
+   takes only an address on this computer (`127.0.0.1`, `localhost` or `[::1]`), where the
+   fake game runs, and refuses the game's own port with this sentence: "2942 is the game's
+   own port. `--mock` is only for the fake game, so that a passphrase from the command line
+   never reaches the real game." `parseFakeGameAddress` in
+   `examples/typescript/src/telemetry-client.ts` makes both checks.
 
 ## Which language
 
@@ -113,7 +189,7 @@ has no developer tools.
 
 | Language | To run the app, the person installs | To build it, a developer installs | What you get from the SDK |
 |---|---|---|---|
-| TypeScript on Node | Node.js 22.18 or newer: one installer from nodejs.org. Then `npm install` in the app's folder. Nothing is compiled. | The same. | Nothing ready-made. The client is about 700 lines to copy from `examples/typescript`. The display rules must be repeated by hand. |
+| TypeScript on Node | Node.js 22.18 or newer: one installer from nodejs.org. Then `npm install` in the app's folder. Nothing is compiled. | The same. | Nothing ready-made. The client is about 700 lines to copy from the example. The display rules must be repeated by hand. |
 | Rust | Nothing: the app is one `.exe`. | Rust 1.88 or later and the Protocol Buffers compiler `protoc` on the `PATH` (SDK, `docs/rust-crates.md`, lines 35 to 39). On Windows, Rust also needs Microsoft's C++ build tools. | Everything: the client with its reconnecting task, the field catalog, the fake game for tests. |
 | Go | Nothing: the app is one `.exe`. | Go, `protoc` and two plug-ins for it, unless the generated files are kept with the code. | Nothing ready-made. Generated message types and client. |
 | Python | Python and the packages `grpcio` and `protobuf`. | The same, and `grpcio-tools`. | Nothing ready-made. |
@@ -128,9 +204,11 @@ How to choose:
 - **It needs a window of its own on Windows** (an overlay, a tray icon): Rust with Tauri, as
   CIG's own Telemetry Viewer is built, or C#. Tauri apps need the Microsoft Edge WebView2
   Runtime, which "Windows 10 and Windows 11 usually include" (SDK,
-  `docs/telemetry-viewer.md`, lines 31 to 32).
+  `docs/telemetry-viewer.md`, lines 31 to 32). This server does not carry that page of
+  CIG's, so `sdk_docs` cannot show it. It is at
+  <https://github.com/cig-oss/starcitizen-sdk/blob/sc-5.0.4/docs/telemetry-viewer.md>.
 
-Tried on this project's own computer, a Mac: the TypeScript examples (59 tests), and a small
+Tried on this project's own computer, a Mac: the TypeScript examples (65 tests), and a small
 Go client against the fake game. Not tried: Python, C#, a Tauri window, and everything on
 Windows.
 
@@ -162,8 +240,11 @@ That one may be seen.
 `127.0.0.1` and serves the page. A browser shows it. Nothing is installed on the phone, and
 there is no app store.
 
-- For a **second screen on the same PC**, serve on `127.0.0.1` only. Nothing crosses a
-  network.
+- For a **second screen on the same PC**, offer CIG's Telemetry Viewer first ("CIG's own
+  tools first"). If the person wants an app of their own, serve on `127.0.0.1` only.
+  Nothing crosses a network.
+  On a monitor the example's page sets the instruments in three columns that fill the
+  screen.
 - For a **phone, tablet or second computer**, the page crosses the home network. Read the
   guide `other-devices` and follow it: home network only, a pairing code, the player
   switches it on after reading what is sent where, nothing through the internet.
@@ -185,8 +266,11 @@ Check that the page says what happened each time.
 
 **Parts.** Buttons the player presses, the telemetry client, and the game's list of actions
 read at run time. The buttons are a device on the PC: a USB button box, a MIDI controller, a
-key pad, or buttons on the PC's own touch screen. Lamps or key pictures may show the state
-from telemetry.
+key pad, a Stream Deck, or buttons on the PC's own touch screen. Lamps or key pictures may
+show the state from telemetry.
+
+For a Stream Deck, offer CIG's StarDeck first ("CIG's own tools first"). Write a plugin of
+your own only when the person wants keys that StarDeck does not have.
 
 **The rules that decide the design** (guide `actions`):
 
@@ -306,7 +390,7 @@ code, home network only.
 | `src/passphrase.ts` | Finds the passphrase: the game's profile file, then the environment variable, then a hidden question. |
 | `src/dashboard-model.ts`, `src/format.ts` | Turn a frame and the connection's state into the small object the page gets: ready texts by catalog id, and one notice when there are no instruments. |
 | `src/home-network.ts` | Picks the one home-network address to serve on, and refuses requests from elsewhere. |
-| `src/pairing.ts` | The six-digit code, the limit of five wrong codes, and which devices are paired. |
+| `src/pairing.ts` | The six-digit code that pairs one device within five minutes, the wait for a device that types five wrong codes, and which devices are paired. |
 | `src/web-server.ts` | Serves the page, takes the code, and sends the values to paired devices only. |
 | `public/` | The page. It loads only its own files. |
 | `sdk/sc-5.0.4/` | Unchanged copies of the two schema files, with CIG's `LICENSE` and `NOTICE` beside them. |
@@ -344,15 +428,16 @@ Leave this window open while you play. Press Ctrl-C to stop.
 ```
 
 Before the code is typed, the page's data is refused: `This device is not paired.` After
-it, the program adds `Paired a device at 127.0.0.1. Devices paired: 1.` and the page gets
-texts such as `"speed":"158.4 km/h","h2_fuel":"96%","qt_fuel":"88%","gear":"RETRACTED"`.
+it, the program adds `Paired a device at 127.0.0.1. Devices paired: 1.` and a new code for
+the next device, and the page gets texts such as
+`"speed":"158.4 km/h","h2_fuel":"96%","qt_fuel":"88%","gear":"RETRACTED"`.
 
 Without `--host 127.0.0.1` the program serves on the PC's home-network address and draws a
 QR code for the phone's camera.
 
 **6. Test the failures.** The example's tests start the fake game through this server and
 make it fail: the stream ends, the game breaks off, nothing listens, the passphrase is
-refused, the frames stop changing. `npm test` ends with `pass 33`, `fail 0`.
+refused, the frames stop changing. `npm test` ends with `pass 37`, `fail 0`.
 
 **7. With the real game.** The person sets Game Telemetry to Yes in the game, under Options
 > Comms, FOIP, VR & Head Tracking, and types `node src/server.ts`. The program finds the
@@ -370,11 +455,20 @@ tells the player to set the phone's auto-lock time longer.
 Before you call it done:
 
 - One command starts it, and it says in plain words what it is doing.
+- On Windows, the person also gets a file to double-click, such as `Start.cmd` in the app's
+  folder, because a person who does not program should not have to open PowerShell in the
+  right folder and type a command at every start. The file runs that one command in the
+  app's own folder, and keeps its window open after the app stops, so that the last message
+  can still be read. The README names the file. No such file was tried here: there was no
+  Windows.
 - Every failure says what happened and the one thing to do.
 - It was tested against the fake game, failures included, and you tell the person what was
   not tested.
 - The README says, before the install steps: what it does, what it cannot do, what is sent
   where, what is kept and how to delete it, and whom to ask for support and about privacy.
+- For a page on the home network, the README has a part "If the phone cannot open the
+  page", and the app says the first points itself: the guide `other-devices`, under "When
+  the phone cannot open the page".
 - The README has this line: "This project is unofficial and independent. It is neither
   endorsed nor supported by Roberts Space Industries or Cloud Imperium Games."
 - Copies of SDK files have CIG's `LICENSE` and `NOTICE` beside them, unchanged, and the

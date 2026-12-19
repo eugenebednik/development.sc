@@ -81,6 +81,22 @@ Set these in `telemetry_mock_start`, or later with `telemetry_mock_reconfigure`.
 | An action call fails | `trigger_error_code: "UNAVAILABLE"` | an error with that status |
 | Nothing listens | `telemetry_mock_stop`, then use the old address | your client's connect error |
 
+**Nothing listens, then the game is back.** A real game comes back at the same address,
+`127.0.0.1:2942`. The fake game cannot: each start takes a new free port, and neither
+`telemetry_mock_start` nor `mock` lets you choose one. So test the two halves apart:
+
+- That the app tries again by itself and comes back: `after_frames: "abort"`. The fake game
+  breaks off the stream and stays at its address, so the app's next try works.
+- What the app says when nothing listens: `telemetry_mock_stop`, and leave the app at the
+  old address.
+
+To test both in one run, put a small forwarder between the app and the fake game in the
+app's tests. It listens on one port that stays the same, passes each connection on to the
+fake game of the moment, and can stop listening and start again on that port. The example
+`examples/phone-dashboard` has one in about 70 lines of TypeScript: the class `Forwarder`
+in `test/run.ts`. Its test "when nothing listens it says that the game is not running, and
+it comes back by itself" shows how it is used.
+
 What `telemetry_mock_reconfigure` changes when:
 
 - `frames`, `interval_ms` and `after_frames` apply to the next stream. An open stream keeps
@@ -150,7 +166,9 @@ to 299).
    at all.
 4. **The connection.** One by one: `"end_stream"`, `"abort"`, `"hang"`, the default freeze,
    a corrupt frame, nothing listening. Each time the app must say what happened, in words a
-   player understands, and recover by itself when the fake game is back.
+   player understands, and recover by itself when the fake game is back. After
+   `telemetry_mock_stop` the fake game cannot come back at the same address: "Nothing
+   listens, then the game is back" above says how to test that case.
 5. **The passphrase.** A wrong one, and a new one in the middle of a stream. The app must
    stop calling, and `rejected_calls` in `telemetry_mock_status` must stay small: one or two,
    not a number that grows.
@@ -159,8 +177,9 @@ to 299).
 7. **Leave nothing behind.** `telemetry_disconnect` and `telemetry_mock_stop` when you are
    done.
 8. **Write the same checks as the app's own tests**, so that they run again after every
-   change. `examples/typescript/test` and `examples/phone-dashboard/test` in this project's
-   repository start this server themselves and drive the fake game through it.
+   change. The tests in `test/` of `examples/phone-dashboard` start this server themselves
+   and drive the fake game through it. The guide `building-apps`, under "Where the example's
+   files are", says where you have them.
 
 In a Rust project, the tests can use the SDK's mock directly. `telemetry_mock_start` shows
 the builder calls that make the same fake game:

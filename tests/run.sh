@@ -17,9 +17,12 @@ step() { printf '\n== %s\n' "$1"; }
 step "What the pages hold"
 node --test tests/pages.test.mjs
 
+step "The facts of the front page of blackbox.development.sc are read and written as agreed"
+node --test tests/facts.test.mjs
+
 step "The pages are valid HTML"
 # Every page that is served as a page. The pages of the skill itself (tools/mcp-site-source.txt,
-# "own page") are files of the skill that mcp.development.sc sends as text, never as pages:
+# "own page") are files of the skill that blackbox.development.sc sends as text, never as pages:
 # sc-blackbox-mcp, where they are made, answers for them. They are named here when left out.
 own=$(sed -n 's|^own page: |mcp/|p' tools/mcp-site-source.txt)
 for page in $own; do

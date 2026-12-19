@@ -1,6 +1,6 @@
-# sc-blackbox in Codex (CLI and IDE extension)
+# SC Blackbox in Codex (CLI and IDE extension)
 
-How to add the sc-blackbox server and its skill to Codex, see that they are there, and
+How to add the SC Blackbox server and its skill to Codex, see that they are there, and
 remove them again. The Codex CLI, the IDE extension and the ChatGPT desktop app share one
 configuration file, so one entry serves all three.
 
@@ -67,8 +67,9 @@ give the name `sc-blackbox`, choose **STDIO**, give `PROGRAM` as the command, **
 restart the extension.
 
 The entry has no `--live`, so the server reaches only the fake game. That is all you need
-to build and test an app. Add `--live` only when the person asks for a real game by name;
-`sc-blackbox-mcp --help` says what `--live` and `--live-actions` do.
+to build and test an app. Who may add `--live` or `--live-actions`, and when, is written in
+the guide `getting-started`, under "Rules that always apply"; `sc-blackbox-mcp --help` says
+what they do.
 
 ## 2. See that it is connected
 
@@ -98,6 +99,24 @@ changes nothing until you add `--replace`.
 
 Codex finds a new skill by itself; if it does not, restart Codex. `/skills` lists it.
 
+Codex CLI from version 0.176.0 on shows the model only the name and the place of each
+skill, not its description, and the model picks a skill by itself when its name matches the
+task. The name `sc-blackbox` does not say "build an app", so name the skill when you ask. In
+Codex CLI and the IDE extension, typing `$` offers the skills:
+
+```
+Use $sc-blackbox to build me an app that shows my ship's speed and fuel in a browser.
+```
+
+The documentation on skills names two other ways. Either one makes the request work without
+naming the skill:
+
+- Put `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml` and
+  restart Codex. The model then sees each skill's description again.
+- Copy the block from [agents-snippet.md](../agents-snippet.md) into `AGENTS.md` in the
+  folder `.codex` of your home folder (`~/.codex/AGENTS.md`). Codex reads that file in every
+  project.
+
 ## Remove it again
 
 ```
@@ -110,3 +129,7 @@ Delete the skill's folder:
 - Windows, in PowerShell: `Remove-Item -Recurse "$HOME/.agents/skills/sc-blackbox"`
 
 Other agents that read `~/.agents/skills` lose the skill too.
+
+If you copied the block into `~/.codex/AGENTS.md`, delete it there: it is everything between
+the lines `<!-- sc-blackbox: start -->` and `<!-- sc-blackbox: end -->`. If you added
+`omit_skill_descriptions = false`, delete that line too.

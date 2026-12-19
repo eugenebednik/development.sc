@@ -1,19 +1,19 @@
 // What the web server must answer, under each name. Runs against a local server or the live site
 // (see ask.mjs).
 //
-// The checks of mcp.development.sc that need the built site of sc-blackbox-mcp are in the group
+// The checks of blackbox.development.sc that need the built site of sc-blackbox-mcp are in the group
 // "after the release" at the end. To check the live site before that release is out, leave
 // them out:  BEFORE_RELEASE=1 SITE_ORIGIN=live node --test tests/server.test.mjs
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import tls from 'node:tls';
-import { ask, live, HOME, MCP, WWW, FLY } from './ask.mjs';
+import { ask, live, HOME, MCP, MCP_OLD, WWW, FLY } from './ask.mjs';
 
 // `look`: the site has the home page's look (shared files, the nebula, the "page not found" page).
 const SITES = [
   { host: HOME, titled: 'development.sc', look: true },
-  { host: MCP, titled: 'sc-blackbox', look: false },
+  { host: MCP, titled: 'SC Blackbox', look: false },
 ];
 const onlyLive = { skip: live ? false : 'only the live site has https' };
 const afterRelease = { skip: live && process.env.BEFORE_RELEASE ? 'BEFORE_RELEASE is set: the live site does not have the sc-blackbox release yet' : false };
@@ -191,6 +191,14 @@ test('www.development.sc sends a visitor to development.sc and keeps the address
   assert.equal(response.headers.location, 'https://development.sc/some/page?x=1');
 });
 
+test('mcp.development.sc, the setup site\'s first name, sends every address to the same one on blackbox.development.sc', async () => {
+  for (const address of ['/', '/install.md', '/skill/SKILL.md?x=1']) {
+    const response = await ask(MCP_OLD, address);
+    assert.equal(response.status, 301, address);
+    assert.equal(response.headers.location, `https://blackbox.development.sc${address}`, address);
+  }
+});
+
 test("the app's own fly.dev address sends a visitor to development.sc", async () => {
   const response = await ask(FLY, '/some/page');
   assert.equal(response.status, 308);
@@ -198,7 +206,7 @@ test("the app's own fly.dev address sends a visitor to development.sc", async ()
   assert.equal((await ask(FLY, '/healthz')).status, 200, 'but the health check answers under any name');
 });
 
-// ------------------------------------------------------------------ mcp.development.sc after the release
+// ------------------------------------------------------------------ blackbox.development.sc after the release
 //
 // What site/serving.md of sc-blackbox-mcp asks of this server. These need the built site of
 // that repository in site/mcp/ and the Caddyfile's block for it, so they hold only once the
@@ -235,6 +243,21 @@ describe(`${MCP} serves the built site of sc-blackbox-mcp (after the release)`, 
       assert.equal(response.status, status, address);
       assert.equal(response.headers['content-type'], kind, address);
       if (status === 200) assert.ok(response.body.length > 0, `${address} is not empty`);
+    }
+  });
+
+  test('/badges/coverage.json is the coverage badge\'s file once there is a release, and plain 404 before', async () => {
+    const response = await ask(MCP, '/badges/coverage.json');
+    if (live && response.status === 200) {
+      assert.equal(response.headers['content-type'], 'application/json; charset=utf-8');
+      const badge = JSON.parse(response.text);
+      assert.equal(badge.schemaVersion, 1);
+      assert.match(badge.message, /^\d{1,3}(?:\.\d+)?%$/);
+    } else {
+      // Here the image is built without tools/fill-facts.mjs, as before the first release.
+      assert.equal(response.status, 404);
+      assert.equal(response.headers['content-type'], 'text/plain; charset=utf-8');
+      assert.equal(response.headers['cache-control'], 'no-store');
     }
   });
 

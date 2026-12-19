@@ -86,7 +86,10 @@ sentinel -> transform -> deadband -> summarize -> precision -> unit
 - **summarize**: a large number is shortened, such as `14.9k`; or a named rule prints a
   duration (`m:ss`) or a distance in the game's own units.
 - **precision**: the number of decimals.
-- **unit**: added last.
+- **unit**: added last, after one space: `3.4 G`, `263.9 km/h`. A unit that starts with `°`
+  or `%` follows the number with no space: `291.0°`, `96%`. A number that summarize
+  shortened, such as `14.9k`, gets no unit, and on the surface `Key` only `%` is added
+  (SDK, `crates/sc-field-catalog/src/format.rs`, lines 190 to 197).
 
 An enum value the catalog does not know is shown as `UNKNOWN`, "NEVER as the zero member's
 meaning" (`fields.toml`, line 33).
@@ -98,7 +101,8 @@ meaning" (`fields.toml`, line 33).
 
 So hydrogen fuel, with `low = { warning = 50, danger = 20 }`, is a warning at 50% or below
 and danger at 20% or below. Compare with the shown number (percent), not the raw one
-(0 to 1). `telemetry_fields` with `ids` adds `limit` to a value that crossed one.
+(0 to 1). `telemetry_fields` with `ids` gives the shown number as `value` and the raw one
+as `raw`, and adds `limit` to a value that crossed one.
 
 ## Fields that an action changes
 
@@ -130,12 +134,14 @@ the rules for the values you show. Do it this way, so that your texts match CIG'
 2. Write one small function per kind of text, not one per screen.
 3. Test your texts against the SDK's. Start the fake game, read the same frame with
    `telemetry_fields` and with your client, and compare. The example
-   `examples/phone-dashboard` in this project's repository does this in its tests for
-   every value it shows.
+   `examples/phone-dashboard` does this in its tests for every value it shows (guide
+   `building-apps`, "Where the example's files are").
 
-Three things to check, each seen with the SDK's formatter through `telemetry_fields`:
+Four things to check, each seen with the SDK's formatter through `telemetry_fields`:
 
 - Speed is shown in km/h. The frame has m/s: 277.75 m/s shows as `999.9 km/h`.
+- The space before the unit: the heading shows as `291.0°` and hydrogen fuel as `96%`,
+  with none, but the G-force as `3.4 G`, with one.
 - The compact form of that speed, on the surface `key`, is `1000`.
 - A value exactly half-way rounds to the even digit: an altitude of 2.5 m shows as `2 m`,
   and a radar altitude of 3.5 m shows on a key as `4`.
