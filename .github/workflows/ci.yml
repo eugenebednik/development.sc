@@ -1,11 +1,16 @@
 # Every pull request and every change of main: build the site and run every check.
 # A change of main that passes is then released to Fly, and the live site is checked.
+# Once a day main is released again, so that the facts on the front page of
+# blackbox.development.sc (tools/fill-facts.mjs) stay fresh.
 name: ci
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '41 12 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,7 +43,7 @@ jobs:
   deploy:
     name: deploy
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # One release at a time, and never stop one half way.
@@ -58,11 +63,20 @@ jobs:
             echo "::error::The repository secret FLY_API_TOKEN is not set. README.md says how to set it, under \"Releases\"."
             exit 1
           fi
-      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
-      - name: Release to Fly
-        run: flyctl deploy --remote-only --ha=false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      # Never stops the release: a fact it cannot get stays empty on the page.
+      - name: Fill in the facts of blackbox.development.sc from GitHub and Scorecard
+        run: node tools/fill-facts.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      # Cloudflare adds its script to the pages of development.sc by itself; blackbox. does
+      # not pass through Cloudflare, so its pages get it here.
+      - name: Add Cloudflare Web Analytics to the pages of blackbox.development.sc
+        run: node tools/add-analytics.mjs
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+      - name: Release to Fly
+        run: flyctl deploy --remote-only --ha=false
       - name: Check the live site
         run: SITE_ORIGIN=live node --test tests/server.test.mjs

@@ -1,4 +1,4 @@
-# development.sc and mcp.development.sc: one small machine that sleeps when nobody visits.
+# development.sc and blackbox.development.sc: one small machine that sleeps when nobody visits.
 app = "development-sc"
 primary_region = "iad"
 

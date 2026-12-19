@@ -1,0 +1,3 @@
+# site/mcp/ is a copy of the built site of sc-blackbox-mcp, kept byte for byte: the page checks
+# compare it with the fingerprint that tools/sync-mcp-site.mjs wrote.
+site/mcp/** -text linguist-generated

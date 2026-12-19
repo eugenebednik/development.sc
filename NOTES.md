@@ -10,7 +10,7 @@ live site keeps the same files in other places:
 
 | in these notes | in the site |
 | --- | --- |
-| `index.html` | `site/home/index.html` (and `site/mcp/index.html` for mcp.development.sc) |
+| `index.html` | `site/home/index.html` |
 | `site.css` | `site/shared/site.css` |
 | `drift/` | `site/shared/drift/` |
 | `fonts/` | `site/shared/fonts/` |
@@ -20,15 +20,20 @@ In a page, the shared files are named
 `/assets/v-dev/site.css`, `/assets/v-dev/drift/drift.css` and `/assets/v-dev/drift/drift.js`
 (see `README.md`).
 
-**When sc-blackbox is released:** in `site/home/index.html`, put the button back in place of
-the line "Not released yet":
+**sc-blackbox is released:** the home page has its button to the setup instructions again,
+and the first line of its footer links the source code of sc-blackbox-mcp on GitHub.
+blackbox.development.sc no longer uses this design: it serves the built site of sc-blackbox-mcp,
+with its own look, copied into `site/mcp/` by `tools/sync-mcp-site.mjs` (`README.md`, "The
+setup instructions").
 
-```html
-<p class="go-line"><a class="go" href="https://mcp.development.sc">Read the setup instructions <span class="go__where">at mcp.development.sc</span></a></p>
-```
-
-and add the link to its source code as the first line of the footer. Replace
-`site/mcp/index.html` with the real instructions.
+**The Fankit's notice and logo, and the legal page** (2026-12-18, for the release): every page
+of the home page (the home page, `legal/index.html` and the "page not found" page) ends with the
+same footer: the links to the source code and to the legal page, the "Made by the Community"
+logo of Star Citizen's Fankit and the notice of section 2g of its Fankit Agreement, word for
+word. It replaces the two notices of before, which said the same in other words. On wide
+windows the logo stands left of the axis, where the names stand; on narrow ones it stands
+above the notice. The legal page is a roll of pairs like the home page: the name of each part
+left of the axis, its text right of it.
 
 ## What the design is
 
@@ -60,15 +65,18 @@ for how much): `everywhere: 0, patches: 0` gives the grey picture back.
 
 **Type.** One family, Jost, a geometric sans-serif with plain round letters. Three weights:
 300 for the title (capitals, letter spacing 0.36 em), 400 for text, 500 for the label of the
-link. Sizes: title 20 to 38 px with the window, project name 22 px, text 17 px, notices 13 px.
+link. Sizes: title 20 to 38 px with the window, project name 22 px, text 17 px, the notice
+14 px without extra letter spacing (the Fankit Agreement asks for at least 10 pt; at 14 px the
+notice takes four lines on a wide window). The logo beside it is 96 px, on wide windows 112 px.
+A title of several words may wrap ("Legal and privacy" does at 320 px); the lines are balanced.
 
 **All colours, sizes and measures** are custom properties in the one `:root` block at the top
 of `site.css`. Change a value there and the page follows.
 
 ## The moving background on another page
 
-The background is one piece: the folder `drift/`. To use it on another page (for example
-mcp.development.sc), copy the folder and add three lines:
+The background is one piece: the folder `drift/`. To use it on another page, copy the folder
+and add three lines:
 
 ```html
 <link rel="stylesheet" href="drift/drift.css">      <!-- in <head> -->
@@ -195,11 +203,15 @@ a smooth animation. It should be measured once on the real screen.
 * If the font does not load, the page falls back to fonts already on the device:
   Futura, Avenir Next, Century Gothic, then the system's sans-serif.
 * The favicon (a dot in a ring) and the nebula are drawn by code in this folder. No picture,
-  typeface or mark of the game, its maker or any film is used.
+  typeface or mark of the game, its maker or any film is used, with one exception: the "Made by
+  the Community" logo in the footer, from the official Star Citizen Fankit, which its Fankit
+  Agreement lets a non-commercial fan site use unchanged. `site/shared/community/` holds it at
+  288 by 288 pixels, only made smaller (`tools/copy-community-logo.mjs`): AVIF 14.7 kB, which
+  today's browsers load, WebP 23.2 kB and PNG 34.7 kB, both lossless.
 
 ## Changing the texts and adding a project
 
-All text is in `index.html`.
+All text of the home page is in `index.html`; that of the legal page is in `legal/index.html`.
 
 * **Name and first line:** the `<h1 class="title">` and the `<p class="lead">`. Each sentence
   of the lead is a `<span class="lead__line">`; on wide windows each stands on its own line.
@@ -224,8 +236,10 @@ All text is in `index.html`.
 * **Room to grow:** the text grows upward from the bottom. With two or three projects it is
   taller than the window and the page scrolls; the nebula stays in place behind it, the shade
   under the text moves with the text. Nothing has to be redrawn.
-* **The footer** holds the link to the source code and the two notices. The notices are
-  required: keep their wording.
+* **The footer** holds the links to the source code and to the legal page, the "Made by the
+  Community" logo and the notice of the Fankit Agreement. The notice is required word for word
+  and the logo must stay as it is (`README.md`, "Rules of the site"). It is the same on every
+  page: a change goes into all three.
 
 ## Changing the nebula
 
@@ -244,23 +258,31 @@ gas is, how much of the picture the dust covers. If the core is moved, change th
 
 ## What was checked
 
-* No request leaves the page: 10 requests, all to the page's own server, plus inline `data:`
-  pictures (favicon, grain). No cookies, no storage, nothing in the console.
+* No request leaves the page: 12 requests (2026-12-18, with the logo), all to the page's own
+  server, plus inline `data:` pictures (grain). No cookies, no storage, nothing in the console.
+  Since the site counts visits (README.md), Cloudflare Web Analytics adds two: its script, and
+  one report to Cloudflare.
 * Page weight: 146.6 kB as files with the stars and the blues (138.7 kB before them; the compressed weight was not measured again).
+  With the logo and the longer notice, 170.2 kB as a browser loads it (AVIF); the checks count
+  the largest of the logo's three files, 190.2 kB.
 * Without scripts: the still nebula and all content (screenshots at 1440 x 900 and 390 x 844).
 * Reduced motion: no layers, two pictures three seconds apart are identical; switching the
   setting while the page is open starts and stops the motion.
 * Hidden tab: rests, also with `?motion=always`. Window without the focus: rests, two pictures
   three seconds apart are identical; resumes when the focus returns.
-* Keyboard: Tab reaches the two links in order; each shows a 2 px silver ring 4 px outside it.
+* Keyboard: Tab reaches the links in order (on the home page three: the setup instructions,
+  the source code, the legal page); each shows a 2 px silver ring 4 px outside it.
 * One `h1`, then `h2` per entry; `main`, `header`, `footer`; `lang="en"`; the background is
   hidden from assistive technology.
 * Text contrast against the brightest state the background can take behind it (both gas layers
   at full strength, dust taken away, layers at the ends of their paths, every scroll position):
   lowest 6.87 to 1 (the title at 1024 x 768); required 4.5. Measured at eight window sizes
   from 320 x 568 to 2560 x 1080.
-* No sideways scrolling from 320 to 3440 px wide. The page fits without scrolling at
-  768 x 1024, 1024 x 768, 1440 x 900 and larger; smaller windows scroll down.
+* No sideways scrolling from 320 to 3440 px wide. With the footer of the release (2026-12-18)
+  the home page fits without scrolling at 1280 x 800, 1440 x 900 and larger
+  (`--roll-height: 42rem`); at 1024 x 768 the last 13 px of the footer are below the window
+  (15 px before the footer changed), and at 768 x 1024 and on phones the footer is reached by
+  scrolling.
 * Opened straight from the disk (`index.html`, no server) it works too. There the browser
   refuses the early loading of the font (a rule for files on disk) and loads it a moment later.
 

@@ -6,14 +6,20 @@
 //   node tools/render-share-pictures.mjs
 //
 // It writes, with Chrome (set CHROME to its path if it is somewhere unusual):
-//   site/home/share.jpg and site/mcp/share.jpg     1200 x 630, shown when a link is shared
+//   site/home/share.jpg                            1200 x 630, shown when a link to development.sc is shared
+//   site/shared/share/blackbox.jpg                 1200 x 630, the same for blackbox.development.sc,
+//                                                  whose server sends it as /share.jpg
 //   site/shared/icons/favicon.ico                  32 and 48 pixels, from favicon.svg
 //   site/shared/icons/apple-touch-icon.png         180 pixels, for a phone's home screen
+// Each share picture carries the "Made by the Community" logo in its corner and the trademark
+// notice under it, as the guidelines of Star Citizen's Fankit ask of a fan project's pictures
+// (pages 6 to 8 of its guidelines). The logo is the site's copy (tools/copy-community-logo.mjs),
+// unchanged.
 // Plain Node 22 or newer, no packages.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const site = fileURLToPath(new URL('../site/', import.meta.url));
@@ -21,10 +27,15 @@ const shared = pathToFileURL(join(site, 'shared')).href;
 const icon = readFileSync(join(site, 'shared', 'icons', 'favicon.svg'), 'utf8');
 
 // What each share picture says. Keep these the same as the page's own name and first line.
+// The pages of blackbox.development.sc come from the repository sc-blackbox-mcp; they name the
+// picture that this server sends for them (README.md, "For search engines and shared links").
 const CARDS = [
   { file: join(site, 'home', 'share.jpg'), title: 'development.sc', line: "Tools and apps built on Star Citizen's developer APIs." },
-  { file: join(site, 'mcp', 'share.jpg'), title: 'sc-blackbox', line: 'Setup instructions for AI coding assistants.' },
+  { file: join(site, 'shared', 'share', 'blackbox.jpg'), title: 'SC Blackbox', line: 'Lets your AI coding agent build apps for Star Citizen.' },
 ];
+// The trademark notice of the Fankit's guidelines (section 2b), in its words: a picture is too
+// small for the whole notice of the Fankit Agreement that the pages carry.
+const TRADEMARKS = 'Star Citizen®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC';
 
 const card = ({ title, line }) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <link rel="stylesheet" href="${shared}/site.css"><link rel="stylesheet" href="${shared}/drift/drift.css">
@@ -32,14 +43,17 @@ const card = ({ title, line }) => `<!doctype html><html lang="en"><head><meta ch
   :root { --drift-core-x: 76vw; --drift-core-y: 30vh; --drift-zoom: 1; --edge: 84px; --measure: 900px; --size-title: 58px; --shade-title: 46%; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }
   body { min-height: 0; padding-top: 0; }
-  .ground { padding-bottom: 84px; }
+  .ground { padding-bottom: 60px; }
   .pair { display: block; }
-  .lead { font-size: 30px; line-height: 1.35; }
+  .lead { font-size: 32px; line-height: 1.35; }
   .title + .lead { margin-top: 28px; }
+  .trademarks { max-width: 640px; margin-top: 52px; font-size: 17px; line-height: 1.45; color: var(--ash); }
+  .mark { position: absolute; right: 64px; bottom: 60px; width: 136px; height: 136px; }
 </style></head><body><div class="drift"></div>
 <div class="ground"><main class="roll"><header class="pair"><div class="pair__text">
 <h1 class="title">${title}</h1><p class="lead">${line}</p>
-</div></header></main></div></body></html>`;
+</div></header></main><p class="trademarks">${TRADEMARKS}</p></div>
+<img class="mark" src="${shared}/community/made-by-the-community.png" alt=""></body></html>`;
 
 const square = (size, inset) => `<!doctype html><html><head><meta charset="utf-8"><style>
   html, body { margin: 0; width: ${size}px; height: ${size}px; background: #05070a; overflow: hidden; }
@@ -101,6 +115,7 @@ function ico(pictures) {
 
 await send('Page.enable');
 for (const one of CARDS) {
+  mkdirSync(dirname(one.file), { recursive: true });
   writeFileSync(one.file, await draw(card(one), 1200, 630, 'jpeg', 84));
   console.log(`${one.file.replace(site, 'site/')}  ${(readFileSync(one.file).length / 1000).toFixed(1)} kB`);
 }

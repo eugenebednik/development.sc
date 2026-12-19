@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://mcp.development.sc/sitemap.xml
+Sitemap: https://blackbox.development.sc/sitemap.xml

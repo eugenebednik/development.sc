@@ -11,7 +11,7 @@
 		# For this name only, not for every name under it: an app on a home network
 		# (a ship dashboard served from a gaming PC, say) may have no https.
 		Strict-Transport-Security "max-age=31536000"
-		Content-Security-Policy "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'none'; style-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
@@ -88,12 +88,154 @@ http://development.sc:8080 {
 	import site /srv/home
 }
 
-http://mcp.development.sc:8080 {
-	import site /srv/mcp
+# The install instructions of sc-blackbox: the built site of the repository sc-blackbox-mcp,
+# copied into site/mcp/ by tools/sync-mcp-site.mjs. Its readers are mostly AI agents.
+# Everything here follows site/serving.md of that repository: read it before changing this block.
+http://blackbox.development.sc:8080 {
+	import headers
+	encode zstd gzip
+
+	# A copy may be kept, but only used after asking whether it is still the newest: a
+	# correction to the install steps must reach every agent at once. file_server sends an
+	# ETag and Last-Modified with each file and answers a repeated question with 304.
+	header Cache-Control "no-cache"
+
+	# Only reading, whatever the address.
+	@not_reading not method GET HEAD
+	handle @not_reading {
+		error 405
+	}
+
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# Browsers look for the icons at these fixed addresses. They are the server's, not the site's.
+	@icons path /favicon.ico /favicon.svg /apple-touch-icon.png
+	handle @icons {
+		root * /srv/shared/icons
+		@ico path *.ico
+		header @ico Content-Type "image/x-icon"
+		file_server
+	}
+
+	# What the site's pages share with the home page, from the server's own files: the moving
+	# nebula behind them (site/serving.md of sc-blackbox-mcp) and the "Made by the Community"
+	# logo of Star Citizen's Fankit beside the notice at their foot. Their names stay the same
+	# when they change, so no-cache like the rest.
+	@look path /look/drift/* /look/community/*
+	handle @look {
+		uri strip_prefix /look
+		root * /srv/shared
+		@css path *.css
+		header @css Content-Type "text/css; charset=utf-8"
+		@js path *.js
+		header @js Content-Type "text/javascript; charset=utf-8"
+		@avif path *.avif
+		header @avif Content-Type "image/avif"
+		@webp path *.webp
+		header @webp Content-Type "image/webp"
+		@png path *.png
+		header @png Content-Type "image/png"
+		file_server
+	}
+
+	# The picture shown when a link to the site is shared. The server's, like the icons: it is
+	# drawn from the home page's look by tools/render-share-pictures.mjs.
+	handle /share.jpg {
+		root * /srv/shared/share
+		rewrite * /blackbox.jpg
+		header Content-Type "image/jpeg"
+		file_server
+	}
+
+	# The coverage badge's file (site/serving.md of sc-blackbox-mcp, "/badges/coverage.json").
+	# tools/fill-facts.mjs writes it at each release of this site from the newest release of
+	# sc-blackbox-mcp; until there is one, the file is missing and the answer is 404.
+	handle /badges/coverage.json {
+		root * /srv/badges
+		rewrite * /coverage.json
+		header Content-Type "application/json; charset=utf-8"
+		file_server
+	}
+
+	handle {
+		root * /srv/mcp
+
+		# A folder's address without its / is sent on to the one with it, also when the
+		# folder has no page (file_server alone would answer that one with 404 at once).
+		@folder {
+			not path */
+			file {path}/
+		}
+		redir @folder {path}/{?query} 308
+
+		# The kind of each file. Most servers do not know .md, and a name is not enough under
+		# /skill/: there every file asked for by its name is text, except the PNG pictures.
+		# The matchers do not overlap, so their order does not matter.
+		@pages path */
+		header @pages Content-Type "text/html; charset=utf-8"
+		@html {
+			path *.html
+			not path /skill/*
+		}
+		header @html Content-Type "text/html; charset=utf-8"
+		@markdown path *.md /llms.txt
+		header @markdown Content-Type "text/markdown; charset=utf-8"
+		header @markdown Access-Control-Allow-Origin "*"
+		@text {
+			path /robots.txt /skill/*
+			not path */ *.md *.png
+		}
+		header @text Content-Type "text/plain; charset=utf-8"
+		header @text Access-Control-Allow-Origin "*"
+		@png path *.png
+		header @png Content-Type "image/png"
+		header /sitemap.xml Content-Type "application/xml; charset=utf-8"
+		header /site.css Content-Type "text/css; charset=utf-8"
+		header /copy.js Content-Type "text/javascript; charset=utf-8"
+
+		# Pages of the skill itself, sent as text like its other files: their folder is no page
+		# of this site. tools/sync-mcp-site.mjs names any new one.
+		@own_pages path /skill/assets/phone-dashboard/public/
+		error @own_pages 404
+
+		file_server
+	}
+
+	# Errors are short plain text, for agents as much as for people, and nobody keeps them.
+	# Each text ends with a line break: the closing quote stands on the next line.
+	handle_errors {
+		import headers
+		header Cache-Control "no-store"
+		header Content-Type "text/plain; charset=utf-8"
+		header -Access-Control-Allow-Origin
+
+		@missing expression `{err.status_code} == 404`
+		handle @missing {
+			respond "Not found: there is no file at this address. The install instructions are at https://blackbox.development.sc/ and the list of everything on this site is at https://blackbox.development.sc/llms.txt
+" 404
+		}
+		@not_allowed expression `{err.status_code} == 405`
+		handle @not_allowed {
+			header Allow "GET, HEAD"
+			respond "This site can only be read: ask with GET or HEAD.
+" 405
+		}
+		handle {
+			respond "{err.status_code} {err.status_text}
+"
+		}
+	}
 }
 
 http://www.development.sc:8080 {
 	redir https://development.sc{uri} 301
+}
+
+# The setup site's first name. Agents and people who have it keep reaching the same page there.
+http://mcp.development.sc:8080 {
+	redir https://blackbox.development.sc{uri} 301
 }
 
 # Any other name (the app's own fly.dev address, the health check): one home.
