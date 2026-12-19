@@ -119,10 +119,14 @@ http://blackbox.development.sc:8080 {
 		file_server
 	}
 
-	# The moving nebula of the home page, behind the site's pages (site/serving.md of
-	# sc-blackbox-mcp). Its names stay the same when it changes, so no-cache like the rest.
-	handle_path /look/drift/* {
-		root * /srv/shared/drift
+	# What the site's pages share with the home page, from the server's own files: the moving
+	# nebula behind them (site/serving.md of sc-blackbox-mcp) and the "Made by the Community"
+	# logo of Star Citizen's Fankit beside the notice at their foot. Their names stay the same
+	# when they change, so no-cache like the rest.
+	@look path /look/drift/* /look/community/*
+	handle @look {
+		uri strip_prefix /look
+		root * /srv/shared
 		@css path *.css
 		header @css Content-Type "text/css; charset=utf-8"
 		@js path *.js
@@ -131,6 +135,17 @@ http://blackbox.development.sc:8080 {
 		header @avif Content-Type "image/avif"
 		@webp path *.webp
 		header @webp Content-Type "image/webp"
+		@png path *.png
+		header @png Content-Type "image/png"
+		file_server
+	}
+
+	# The picture shown when a link to the site is shared. The server's, like the icons: it is
+	# drawn from the home page's look by tools/render-share-pictures.mjs.
+	handle /share.jpg {
+		root * /srv/shared/share
+		rewrite * /blackbox.jpg
+		header Content-Type "image/jpeg"
 		file_server
 	}
 

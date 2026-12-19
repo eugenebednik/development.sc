@@ -156,8 +156,8 @@ for (const page of pages.filter((one) => !notFound(one))) {
   });
 }
 
-// The share picture of development.sc.
-for (const picture of [join('home', 'share.jpg')]) {
+// The share pictures: development.sc's, and the one this server sends for blackbox.development.sc.
+for (const picture of [join('home', 'share.jpg'), join('shared', 'share', 'blackbox.jpg')]) {
   test(`${picture}: a JPEG of 1200 by 630, small enough for every chat app`, () => {
     const bytes = readFileSync(join(site, picture));
     assert.deepEqual(jpegSize(bytes), { width: 1200, height: 630 });

@@ -198,6 +198,44 @@ test(`${HOME}: the legal page answers, and its address without the / is sent on 
   assert.ok(['/legal/?from=check', `https://${HOME}/legal/?from=check`].includes(bare.headers.location), `sent on to ${bare.headers.location}`);
 });
 
+// The files the pages of blackbox.development.sc take from this server, not from their built site:
+// the logo beside the notice at their foot, and the picture shown when a link to them is shared.
+test(`${MCP}: the "Made by the Community" logo is at /look/community/, the same files as the home page's, kept only to ask again`, async () => {
+  const base = await shared(HOME);
+  for (const [kind, type] of Object.entries({ avif: 'image/avif', webp: 'image/webp', png: 'image/png' })) {
+    const address = `/look/community/made-by-the-community.${kind}`;
+    const response = await ask(MCP, address);
+    assert.equal(response.status, 200, address);
+    assert.equal(response.headers['content-type'], type, address);
+    assert.equal(response.headers['cache-control'], 'no-cache', `${address}: its name stays the same when it changes`);
+    assert.match(response.headers.etag ?? '', /^(W\/)?"[^"]+"$/, `${address}: an ETag, to ask again`);
+    assertSecurityHeaders(response, address);
+    const home = await ask(HOME, `${base}community/made-by-the-community.${kind}`);
+    assert.ok(response.body.length > 1000 && response.body.equals(home.body), `${address}: the same file as on the home page`);
+  }
+  for (const address of ['/look/community/', '/look/site.css', '/look/fonts/jost-latin.woff2', '/look/share/blackbox.jpg']) {
+    assert.equal((await ask(MCP, address)).status, 404, `${address}: nothing else of the server's files`);
+  }
+});
+
+test(`${MCP}: a shared link gets its own picture at /share.jpg, 1200 by 630`, async () => {
+  const response = await ask(MCP, '/share.jpg');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers['content-type'], 'image/jpeg');
+  assert.equal(response.headers['cache-control'], 'no-cache');
+  assertSecurityHeaders(response, '/share.jpg');
+  // Width and height from the JPEG's frame header.
+  let size = null;
+  for (let at = 2; at < response.body.length && !size;) {
+    const marker = response.body[at + 1];
+    if (marker >= 0xc0 && marker <= 0xc3) size = [response.body.readUInt16BE(at + 7), response.body.readUInt16BE(at + 5)];
+    at += 2 + response.body.readUInt16BE(at + 2);
+  }
+  assert.deepEqual(size, [1200, 630]);
+  const home = await ask(HOME, '/share.jpg');
+  assert.ok(!response.body.equals(home.body), 'not the home page\'s picture');
+});
+
 test('the two names show different pages', async () => {
   const [home, mcp] = await Promise.all([ask(HOME, '/'), ask(MCP, '/')]);
   assert.notEqual(home.text, mcp.text);

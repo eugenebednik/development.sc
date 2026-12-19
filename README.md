@@ -14,14 +14,14 @@ The pages of `blackbox.development.sc` are not made here: they are the built sit
 | --- | --- |
 | `site/home/` | the pages of `development.sc`: the home page, and the legal page in `legal/` |
 | `site/mcp/` | everything `blackbox.development.sc` serves: the built site of sc-blackbox-mcp, copied by `tools/sync-mcp-site.mjs`. Never changed by hand |
-| `site/shared/` | the home page's look: `site.css`, the moving background (`drift/`), the typeface (`fonts/`) and the "page not found" page; the icons (`icons/`) and the "Made by the Community" logo (`community/`), which both names serve |
+| `site/shared/` | the home page's look: `site.css`, the moving background (`drift/`), the typeface (`fonts/`) and the "page not found" page; the icons (`icons/`) and the "Made by the Community" logo (`community/`), which both names serve; and `share/blackbox.jpg`, the picture shown when a link to `blackbox.development.sc` is shared |
 | `Caddyfile` | the web server's settings: which folder answers which name, headers, redirects |
 | `Dockerfile` | builds the image that Fly runs |
 | `fly.toml` | the Fly settings |
 | `tests/` | the checks, and `tests/run.sh` that runs them all |
 | `.github/` | what GitHub runs: checks, releases, the daily look at the live site |
 | `tools/render-nebula.mjs` | draws the nebula's pictures again (only needed to change the nebula) |
-| `tools/render-share-pictures.mjs` | draws the picture shown when a link to the home page is shared (`share.jpg`) and the icon files; run it again when the home page's name, its first line or the look changes |
+| `tools/render-share-pictures.mjs` | draws the pictures shown when a link is shared (`site/home/share.jpg` and `site/shared/share/blackbox.jpg`) and the icon files; run it again when a name, a first line or the look changes |
 | `tools/copy-community-logo.mjs` | makes the site's copies of the "Made by the Community" logo from Star Citizen's Fankit (only needed when CIG publishes a new Fankit) |
 | `tools/sync-mcp-site.mjs` | copies the built site of sc-blackbox-mcp into `site/mcp/` |
 | `tools/mcp-site-source.txt` | where `site/mcp/` comes from: the commit, the date, a fingerprint of the files. The tool writes it |
@@ -43,9 +43,9 @@ Docker, Node 22 or newer, and Chrome. What it checks:
 
 | file | what it checks |
 | --- | --- |
-| `tests/pages.test.mjs` | what the home page, the legal page and the "page not found" page must hold: title, description, one main heading, their own address, the Fankit's notice word for word with the logo beside it and the links in the footer, the tags of a shared link, the sitemap, nothing the security policy would block, and a first visit under 200 kB. The logo's three files and the share picture. For `site/mcp/`: that it is exactly what the tool copied, that every page says the project is unofficial and has nothing the security policy would block. No file of either holds an e-mail address |
+| `tests/pages.test.mjs` | what the home page, the legal page and the "page not found" page must hold: title, description, one main heading, their own address, the Fankit's notice word for word with the logo beside it and the links in the footer, the tags of a shared link, the sitemap, nothing the security policy would block, and a first visit under 200 kB. The logo's three files and the two share pictures. For `site/mcp/`: that it is exactly what the tool copied, that every page says the project is unofficial and has nothing the security policy would block. No file of either holds an e-mail address |
 | the W3C's HTML checker | the pages are valid HTML, those of `site/mcp/` too |
-| `tests/server.test.mjs` | what the server answers under each name: pages, the legal page, shared files and their kinds, the "page not found" page, headers, redirects, robots.txt, that AI assistants get the page. Under `blackbox.development.sc`, everything `site/serving.md` of sc-blackbox-mcp asks: the kind of each file, the headers, `no-cache` with an ETag and a 304, CORS on Markdown and text, 405, the redirects of folders, the same bytes for every reader |
+| `tests/server.test.mjs` | what the server answers under each name: pages, the legal page, shared files and their kinds, the "page not found" page, headers, redirects, robots.txt, that AI assistants get the page. Under `blackbox.development.sc`: the logo at `/look/community/` and the share picture at `/share.jpg`, and everything `site/serving.md` of sc-blackbox-mcp asks: the kind of each file, the headers, `no-cache` with an ETag and a 304, CORS on Markdown and text, 405, the redirects of folders, the same bytes for every reader |
 | `tests/browser.test.mjs` | the pages in a real Chrome at 1440, 390 and 320 pixels: nothing fails to load, the browser complains about nothing, nothing is wider than the window, the notice is at least 14 px and the logo is whole, square, at least 96 px and neither faded nor filtered, the stars twinkle, and a visitor who asked for less motion gets the still picture. The front page of `blackbox.development.sc` at 1440 and 390: nothing fails to load, no complaint, and the copy button copies |
 
 When a browser check fails, its screenshots are in `test-output/`.
@@ -149,8 +149,12 @@ https://development.sc and https://blackbox.development.sc and look at both, on 
   own. The home page also gives the site's name as data (`application/ld+json`).
 * A link to a page of the home page shared in a chat or on a social site shows the page's title,
   one line and `https://development.sc/share.jpg` (1200 by 630), with words for those who
-  cannot see it (`og:image:alt` and `twitter:image:alt`). The words on the picture are in
-  `tools/render-share-pictures.mjs`. The pages of `blackbox.development.sc` decide for themselves.
+  cannot see it (`og:image:alt` and `twitter:image:alt`). The pages of `blackbox.development.sc`
+  name `https://blackbox.development.sc/share.jpg`, the server's picture for them
+  (`site/shared/share/blackbox.jpg`). The words on both pictures are in
+  `tools/render-share-pictures.mjs`. Each picture carries the "Made by the Community" logo in a
+  corner and the trademark line of the Fankit's guidelines, as those guidelines ask of a fan
+  project's pictures.
 * The icons (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`) are in `site/shared/icons/`
   and are served at the top of both names.
 
@@ -163,8 +167,10 @@ https://development.sc and https://blackbox.development.sc and look at both, on 
   smaller, by `tools/copy-community-logo.mjs`), and never on a page that sells something.
 * Every page of the home page carries, in its footer, the notice of section 2g of the Fankit
   Agreement word for word, at 14 px or more (the agreement asks for 10 pt), with the logo beside
-  it and the links to the source code and to the legal page. Every page of
-  `blackbox.development.sc` says that the project is unofficial and independent.
+  it and the links to the source code and to the legal page. The pages of
+  `blackbox.development.sc`, made in sc-blackbox-mcp, carry the same notice, with the logo that
+  this server serves for them at `/look/community/`, and say that the project is unofficial and
+  independent.
 * The legal page (`https://development.sc/legal/`) says what the site does with a visit. When the
   site changes what it sends, keeps or loads (a log, a cookie, a script, a new company in front
   of it), change that page in the same pull request, and its date.
