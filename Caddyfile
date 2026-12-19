@@ -159,6 +159,17 @@ http://blackbox.development.sc:8080 {
 		file_server
 	}
 
+	# The newest release of sc-blackbox-mcp, for the program's daily version check
+	# (site/serving.md of sc-blackbox-mcp, "/latest.json"). tools/fill-facts.mjs writes it at
+	# each release of this site and once a day; until there is a release, the file is missing
+	# and the answer is 404. no-cache like the rest: a new release reaches every program at
+	# its next check.
+	handle /latest.json {
+		root * /srv/version
+		header Content-Type "application/json; charset=utf-8"
+		file_server
+	}
+
 	handle {
 		root * /srv/mcp
 

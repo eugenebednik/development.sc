@@ -37,7 +37,7 @@
         <div class="pair__text">
           <h1 class="title">Legal and privacy</h1>
           <p class="lead"><span class="lead__line">No cookies, no ads, nothing for sale.</span> <span class="lead__line">Visits are counted without personal data.</span> <span class="lead__line">The details are below.</span></p>
-          <p class="quiet">Last updated on <time datetime="2026-12-18">18 December 2026</time>.</p>
+          <p class="quiet">Last updated on <time datetime="2026-12-19">19 December 2026</time>.</p>
         </div>
       </header>
 
@@ -90,7 +90,7 @@
           <p>Apart from that script, the pages load files from the site's own server only: the security policy that every page is sent with tells your browser so, and the browser holds to it. The server's settings are public, in the <a href="https://github.com/eugenebednik/development.sc/blob/main/Caddyfile">site's repository</a>.</p>
           <p>That server keeps no log of visits.</p>
           <p>On its way, each request passes through the companies that carry the site. They see what any web host sees: your network address, the page asked for, and what your browser sends with it. The site runs on Fly.io, and development.sc also passes through Cloudflare. Both may keep technical records of requests, under their own privacy policies: <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's</a> and <a href="https://fly.io/legal/privacy-policy/">Fly.io's</a>. Cloudflare also asks browsers to tell it when development.sc fails to load.</p>
-          <p>SC Blackbox runs on your own computer, and sends nothing to this site.</p>
+          <p>SC Blackbox runs on your own computer. Once a day at most, when your agent starts it, it asks blackbox.development.sc for one small file, “latest.json”, that names the newest version. That request carries the program's name and version and nothing else: no ID, no cookie, nothing about you or your game. Fly.io and this server see it as they see any visit, your network address and the file asked for, and no more; the server keeps no log of it. One command switches the check off: <a href="https://github.com/eugenebednik/sc-blackbox-mcp/blob/main/docs/install.md#the-daily-version-check">the install page</a> says which. Apart from that check, SC Blackbox sends nothing to this site.</p>
         </div>
       </section>
 

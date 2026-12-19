@@ -3,3 +3,4 @@
 /variants/
 # Written at each release by tools/fill-facts.mjs, never committed.
 /site/badges/
+/site/version/

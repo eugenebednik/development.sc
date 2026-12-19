@@ -22,7 +22,9 @@ You install two things:
 1. **The program `sc-blackbox-mcp`**, one file. It is an MCP server: a helper program that
    an agent starts and talks to. Your agent starts it by itself, over the program's standard
    input and output ("stdio"). It opens no port that another computer can reach, and sends
-   nothing anywhere by itself.
+   nothing about the person or their game anywhere. Once a day at most it asks the
+   project's site which version is newest; `sc-blackbox-mcp setup --version-check off`
+   switches that off.
 2. **The skill `sc-blackbox`**, a folder of instructions that tells you how to build an app
    with the server. The program carries it and writes it out.
 
@@ -104,7 +106,23 @@ When it is there, it prints its name and version:
 sc-blackbox-mcp 0.1.0
 ```
 
-Then skip step 3.
+Then skip step 3. If it prints a second line, `SC Blackbox ... is out (you have ...)`, a
+newer version is out: tell the person, and with their yes run `sc-blackbox-mcp update`,
+which replaces the program after checking its checksum.
+
+If it prints `sc-blackbox-mcp 0.1.0`, that version is older than `update` and never prints
+that line. Tell the person that a newer version is out, and with their yes put it over the
+old one with step 3a, then go on with step 4:
+
+- If the first install left the folder `sc-blackbox-download` here, remove it first, so
+  that step 3a starts in an empty folder: `rm -r sc-blackbox-download`, on Windows
+  `Remove-Item -Recurse sc-blackbox-download`.
+- On Windows a program that runs cannot be replaced, but it can be renamed. Before the
+  `Move-Item` line, rename the old one:
+  `Rename-Item "$HOME\.local\bin\sc-blackbox-mcp.exe" sc-blackbox-mcp.old.exe`. The new
+  version removes that file when it next starts.
+- In step 6 the old skill is there: the line answers `Nothing was written`, and with the
+  person's yes you run it again with `--replace`.
 
 When the shell does not find it, it says so, for example
 `zsh:1: command not found: sc-blackbox-mcp`. Then look where these steps put it: the same
@@ -127,9 +145,9 @@ If the person asked for the build from source, go to 3b and ask its question ins
 
 ### 3a. The ready-made program
 
-No release existed when this page was written. So the download lines were not tried; the
-check and the unpacking were tried on a Mac with a stand-in archive of the same layout.
-Nothing here was tried on Windows or Linux.
+With release 0.1.0, these steps were followed as written on a Mac with Apple silicon, by
+an agent installing the program for a person, and they worked. Nothing here was tried on
+Windows or Linux by a person; the tests run on both with every change.
 
 | System | `FILE` |
 |---|---|
@@ -364,7 +382,9 @@ Say these four things, in plain words:
    `cargo uninstall --root "$HOME/.local" sc-blackbox-mcp`, which answers `Removing` and the
    program's path, and then the clone is deleted. cargo's two files stay, as empty lists:
    they may be deleted too when nothing else was installed into `.local` with cargo.
-3. **What it can reach.** Only the fake game. To use their real game, they run
+3. **What it can reach.** Only the fake game, and once a day at most the project's own
+   site, to see whether a new version is out; that request sends nothing about them, and
+   `PROGRAM setup --version-check off` switches it off. To use their real game, they run
    `PROGRAM setup` once themselves, in a terminal of their own, and add `--live` to the
    entry. `docs/live-mode.md` in the repository says how, and what it means:
    <https://github.com/eugenebednik/sc-blackbox-mcp/blob/main/docs/live-mode.md>.

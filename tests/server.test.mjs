@@ -317,6 +317,26 @@ describe(`${MCP} serves the built site of sc-blackbox-mcp (after the release)`, 
     }
   });
 
+  test('/latest.json names the newest release for the program\'s version check once there is one, and plain 404 before', async () => {
+    const response = await ask(MCP, '/latest.json');
+    if (live && response.status === 200) {
+      assert.equal(response.headers['content-type'], 'application/json; charset=utf-8');
+      assert.equal(response.headers['cache-control'], 'no-cache');
+      assert.equal(response.headers['set-cookie'], undefined);
+      const latest = JSON.parse(response.text);
+      assert.deepEqual(Object.keys(latest), ['version', 'url', 'published']);
+      assert.match(latest.version, /^\d+\.\d+\.\d+$/);
+      assert.equal(latest.url, `https://github.com/eugenebednik/sc-blackbox-mcp/releases/tag/v${latest.version}`);
+      assert.match(latest.published, /^\d{4}-\d{2}-\d{2}$/);
+      assert.ok(response.text.length < 4096, 'the program reads 4 KiB at most');
+    } else {
+      // Here the image is built without tools/fill-facts.mjs, as before the first release.
+      assert.equal(response.status, 404);
+      assert.equal(response.headers['content-type'], 'text/plain; charset=utf-8');
+      assert.equal(response.headers['cache-control'], 'no-store');
+    }
+  });
+
   test('the nebula of the home page is served behind the pages, at /look/drift/, and kept only to ask again', async () => {
     const kinds = {
       'drift.css': 'text/css; charset=utf-8',
