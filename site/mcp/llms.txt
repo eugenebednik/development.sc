@@ -2,7 +2,7 @@
 
 > An unofficial MCP server, with a skill, for developers who build apps and tools for Star Citizen on CIG's Star Citizen SDK: game telemetry, and game actions the player triggers. It gives an AI coding assistant the SDK's API reference, CIG's documents, guides, a fake game to test against and tools to inspect telemetry. It is not for playing the game.
 
-A fresh install reaches only the fake game, which needs no game, no account and no passphrase. A real game is reached only when the person starts the server with `--live`, and an action is sent to a real game only with `--live-actions` and after the person confirmed that one action in a window on their own screen. The game's passphrase never passes through an assistant: the person gives it to the program with `sc-blackbox-mcp setup`. The server sends nothing anywhere by itself.
+A fresh install reaches only the fake game, which needs no game, no account and no passphrase. A real game is reached only when the person starts the server with `--live`, and an action is sent to a real game only with `--live-actions` and after the person confirmed that one action in a window on their own screen. The game's passphrase never passes through an assistant: the person gives it to the program with `sc-blackbox-mcp setup`. The server sends nothing about the person or their game anywhere: its only request of its own is a daily check of the newest version at https://blackbox.development.sc/latest.json, which `sc-blackbox-mcp setup --version-check off` or SC_BLACKBOX_VERSION_CHECK=off switches off. When a tool answer says a newer version is out, ask the person whether to update; with their yes, run `sc-blackbox-mcp update`.
 
 This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
 
@@ -42,11 +42,15 @@ One page for each agent: how the server and the skill are added, how to see that
 - [The tools](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/docs/tools.md): Every tool of the server, with its arguments and an example.
 - [Live mode](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/docs/live-mode.md): How the person lets the server reach their real game, and what that means.
 - [Development](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/docs/development.md): How to build, test and change the project.
+- [Architecture](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/docs/architecture.md): How the program is put together: its parts, how a tool call reaches the fake game or the game, where the passphrase is kept, the site and the releases.
+- [Security model](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/docs/security-model.md): What the program promises about security and what it does not, and the case for why the promises hold.
 - [AGENTS.md](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/AGENTS.md): Instructions for agents in three parts: installing, building an app, working on this repository.
 - [Contributing](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/CONTRIBUTING.md): How a change gets in.
 - [Changelog](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/CHANGELOG.md): What changed in each version.
 - [Code of Conduct](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/CODE_OF_CONDUCT.md): How everyone who takes part behaves, and where a report goes.
-- [Security](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/SECURITY.md): Where a report goes.
+- [Security](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/SECURITY.md): Where a report goes, and what happens with it.
+- [Governance](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/GOVERNANCE.md): How decisions are made, who does what, and how the project goes on without a maintainer.
+- [Roadmap](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/ROADMAP.md): What the project plans for the next year, and what it will not do.
 - [Which licence covers what](https://raw.githubusercontent.com/eugenebednik/sc-blackbox-mcp/main/LICENSING.md): The MIT License for this project's own files, and CIG's licence for CIG's files.
 
 ## Guides
