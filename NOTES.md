@@ -10,7 +10,7 @@ live site keeps the same files in other places:
 
 | in these notes | in the site |
 | --- | --- |
-| `index.html` | `site/home/index.html` (and `site/mcp/index.html` for mcp.development.sc) |
+| `index.html` | `site/home/index.html` |
 | `site.css` | `site/shared/site.css` |
 | `drift/` | `site/shared/drift/` |
 | `fonts/` | `site/shared/fonts/` |
@@ -20,15 +20,11 @@ In a page, the shared files are named
 `/assets/v-dev/site.css`, `/assets/v-dev/drift/drift.css` and `/assets/v-dev/drift/drift.js`
 (see `README.md`).
 
-**When sc-blackbox is released:** in `site/home/index.html`, put the button back in place of
-the line "Not released yet":
-
-```html
-<p class="go-line"><a class="go" href="https://mcp.development.sc">Read the setup instructions <span class="go__where">at mcp.development.sc</span></a></p>
-```
-
-and add the link to its source code as the first line of the footer. Replace
-`site/mcp/index.html` with the real instructions.
+**sc-blackbox is released:** the home page has its button to the setup instructions again,
+and the first line of its footer links the source code of sc-blackbox-mcp on GitHub.
+mcp.development.sc no longer uses this design: it serves the built site of sc-blackbox-mcp,
+with its own look, copied into `site/mcp/` by `tools/sync-mcp-site.mjs` (`README.md`, "The
+setup instructions").
 
 ## What the design is
 
@@ -67,8 +63,8 @@ of `site.css`. Change a value there and the page follows.
 
 ## The moving background on another page
 
-The background is one piece: the folder `drift/`. To use it on another page (for example
-mcp.development.sc), copy the folder and add three lines:
+The background is one piece: the folder `drift/`. To use it on another page, copy the folder
+and add three lines:
 
 ```html
 <link rel="stylesheet" href="drift/drift.css">      <!-- in <head> -->
