@@ -29,7 +29,7 @@ const PAGES = [
 // so the pages are asked to keep moving: that is what ?motion=always is for.
 const address = (page) => page.url ?? `http://${page.host}:${localPort}${page.path}?motion=always`;
 const MCP_ORIGIN = `http://${MCP}:${localPort}`;
-const SETUP = { name: 'setup', url: `${MCP_ORIGIN}/`, heading: 'sc-blackbox' };
+const SETUP = { name: 'setup', url: `${MCP_ORIGIN}/?motion=always`, heading: 'sc-blackbox' };
 // The sentence the copy button copies, as the page has it.
 const SENTENCE = 'Install sc-blackbox for me. Follow the instructions at https://mcp.development.sc';
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -207,12 +207,20 @@ test('a visitor who asked their device for less motion gets the still picture', 
 for (const size of SIZES.filter((one) => one.width >= 390)) {
   test(`setup page of ${MCP}, ${size.name} (${size.width} px): loads whole, with no complaint`, { timeout: 60000 }, async () => {
     await open(SETUP, size);
+    await until('document.querySelector(".drift")?.getAttribute("data-drift") === "layers"', 'the nebula of the home page was built behind the page');
     await sleep(600);
     await picture(`${SETUP.name}-${size.name}`);
     const facts = JSON.parse(await evaluate(`JSON.stringify({
       heading: document.querySelector('h1')?.textContent,
       button: document.querySelector('button.copy')?.textContent,
+      layers: document.querySelectorAll('.drift > img').length,
+      stars: document.querySelectorAll('.drift__stars > i').length,
+      widest: document.documentElement.scrollWidth,
+      window: window.innerWidth,
     })`));
+    assert.ok(facts.layers >= 3, `the nebula's layers are behind the page (${facts.layers})`);
+    assert.ok(facts.stars >= 10, `stars are in its sky (${facts.stars})`);
+    assert.ok(facts.widest <= facts.window, `nothing is wider than the window (${facts.widest} px in ${facts.window} px)`);
     assert.equal(seen.documentStatus, 200, 'the status of the page');
     assert.equal(facts.heading, SETUP.heading);
     assert.equal(facts.button, 'Copy the sentence', 'the copy button is there: its script ran');

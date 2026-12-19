@@ -33,6 +33,11 @@
   --glow: rgb(70 106 154 / 0.2);         /* the dim light behind the page: a steel blue, thin */
   --glow-night: rgb(15 30 56 / 0.65);    /* and its dark edge */
 
+  /* The nebula of development.sc behind the page, when the server provides it */
+  --drift-ground: var(--void);
+  --drift-core-x: 74vw;       /* the bright core on the right, where the window is free */
+  --drift-core-y: 14vh;
+
   /* Type: the device's own fonts */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif;
   --font-code: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;

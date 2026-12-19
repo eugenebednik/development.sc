@@ -238,6 +238,28 @@ describe(`${MCP} serves the built site of sc-blackbox-mcp (after the release)`, 
     }
   });
 
+  test('the nebula of the home page is served behind the pages, at /look/drift/, and kept only to ask again', async () => {
+    const kinds = {
+      'drift.css': 'text/css; charset=utf-8',
+      'drift.js': 'text/javascript; charset=utf-8',
+      'deep.webp': 'image/webp',
+      'stars.webp': 'image/webp',
+      'gas-a.avif': 'image/avif',
+      'gas-b.avif': 'image/avif',
+      'dust.avif': 'image/avif',
+    };
+    for (const [file, kind] of Object.entries(kinds)) {
+      const response = await ask(MCP, `/look/drift/${file}`);
+      assert.equal(response.status, 200, file);
+      assert.equal(response.headers['content-type'], kind, file);
+      assert.equal(response.headers['cache-control'], 'no-cache', `${file}: its name stays the same when it changes`);
+      assert.ok(response.body.length > 200, `${file} is not empty`);
+    }
+    const page = await ask(MCP, '/');
+    assert.ok(page.text.includes('<link rel="stylesheet" href="/look/drift/drift.css">'), 'the page loads it');
+    assert.ok(page.text.includes('<div class="drift" aria-hidden="true">'), 'and has the element it draws in');
+  });
+
   test('every answer carries the headers of site/serving.md, and none sets a cookie', async () => {
     const answers = [...TRY_IT.map(([address]) => address), '/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/skill'];
     for (const address of answers) {
