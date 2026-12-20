@@ -1,9 +1,9 @@
 # Where site/mcp/ comes from: the built site (site/dist/) of the repository sc-blackbox-mcp.
 # tools/sync-mcp-site.mjs writes this file. Change neither it nor site/mcp/ by hand.
-commit: 0e014720a93874b27aaf2bfb65b001dd8b360881
-committed: 2026-12-19T18:28:28-08:00
+commit: 6e8554384d406b7c15c5557816d7d318c3b4f263
+committed: 2026-12-20T01:00:55-08:00
 checkout: site/dist as committed
-synced: 2026-12-20T03:04:34Z
+synced: 2026-12-20T09:21:40Z
 files: 97
-content: sha256:4e352e668cdb9f21bdbbeed500fac3b421f31f41199eb9ef3667ca4c2a02448a
+content: sha256:fcbb008e7443a683a66e9ce30dda0e0bf00d66e4eab11c1964fd99eeeca67629
 own page: skill/assets/phone-dashboard/public/index.html
