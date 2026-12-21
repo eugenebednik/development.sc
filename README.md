@@ -14,7 +14,7 @@ The pages of `blackbox.development.sc` are not made here: they are the built sit
 | --- | --- |
 | `site/home/` | the pages of `development.sc`: the home page, and the legal page in `legal/` |
 | `site/mcp/` | everything `blackbox.development.sc` serves: the built site of sc-blackbox-mcp, copied by `tools/sync-mcp-site.mjs`. Never changed by hand |
-| `site/shared/` | the home page's look: `site.css`, the moving background (`drift/`), the typeface (`fonts/`) and the "page not found" page; the icons (`icons/`) and the "Made by the Community" logo (`community/`), which both names serve; and `share/blackbox.jpg`, the picture shown when a link to `blackbox.development.sc` is shared |
+| `site/shared/` | the home page's look: `site.css`, the moving background (`drift/`), the typeface (`fonts/`) and the "page not found" page; the icons (`icons/`, and SC Blackbox's own in `icons/blackbox/`) and the "Made by the Community" logo (`community/`), which both names serve; and `share/blackbox.jpg`, the picture shown when a link to `blackbox.development.sc` is shared |
 | `Caddyfile` | the web server's settings: which folder answers which name, headers, redirects |
 | `Dockerfile` | builds the image that Fly runs |
 | `fly.toml` | the Fly settings |
@@ -161,8 +161,13 @@ https://development.sc and https://blackbox.development.sc and look at both, on 
   `tools/render-share-pictures.mjs`. Each picture carries the "Made by the Community" logo in a
   corner and the trademark line of the Fankit's guidelines, as those guidelines ask of a fan
   project's pictures.
-* The icons (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`) are in `site/shared/icons/`
-  and are served at the top of both names.
+* The icons (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`) are in `site/shared/icons/`,
+  served at the top of `development.sc`. `blackbox.development.sc` serves its own at the same
+  addresses, from `site/shared/icons/blackbox/`: they are made from the logo of
+  sc-blackbox-mcp (its `logo/README.md`). `favicon.svg` is its `logo/icon-small.svg` without
+  the comments above the drawing; `favicon.ico` holds that drawing at 32 and 48 pixels; and
+  `apple-touch-icon.png` is its `logo/icon.svg` at 180 pixels, all made with `rsvg-convert`.
+  After a change to the logo, make them again.
 
 ## Rules of the site
 
