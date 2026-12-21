@@ -241,6 +241,16 @@ test('the two names show different pages', async () => {
   assert.notEqual(home.text, mcp.text);
 });
 
+test(`the two names show different icons: ${MCP} has the logo of SC Blackbox`, async () => {
+  for (const address of ['/favicon.svg', '/favicon.ico', '/apple-touch-icon.png']) {
+    const [home, mcp] = await Promise.all([ask(HOME, address), ask(MCP, address)]);
+    assert.equal(mcp.status, 200, address);
+    assert.notDeepEqual(mcp.body, home.body, `${address} of ${MCP} is not the home page's`);
+  }
+  const svg = await ask(MCP, '/favicon.svg');
+  assert.ok(svg.text.includes('<title id="title">SC Blackbox: a fighter spaceship on an instrument dial</title>'), "the favicon is SC Blackbox's logo");
+});
+
 test('www.development.sc sends a visitor to development.sc and keeps the address asked for', async () => {
   const response = await ask(WWW, '/some/page?x=1');
   assert.equal(response.status, 301);

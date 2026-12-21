@@ -191,12 +191,16 @@ test('the home page sends a visitor to the setup instructions, and names the sou
   assert.match(home.html, /<footer\b[\s\S]*<a href="https:\/\/github\.com\/eugenebednik\/sc-blackbox-mcp">Source code on GitHub<\/a>[\s\S]*<\/footer>/, 'the link to the source code, in the footer');
 });
 
-test('the icons are there: one that scales, one for old browsers, one for a phone\'s home screen', () => {
-  for (const address of ICONS) assert.ok(existsSync(join(site, 'shared', 'icons', address.slice(1))), address);
-  const ico = readFileSync(join(site, 'shared', 'icons', 'favicon.ico'));
-  assert.deepEqual([ico.readUInt16LE(0), ico.readUInt16LE(2)], [0, 1], 'favicon.ico is an icon file');
-  const png = readFileSync(join(site, 'shared', 'icons', 'apple-touch-icon.png'));
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [180, 180], 'the home screen icon is 180 by 180');
+test('the icons are there, for both names: one that scales, one for old browsers, one for a phone\'s home screen', () => {
+  for (const folder of [join(site, 'shared', 'icons'), join(site, 'shared', 'icons', 'blackbox')]) {
+    for (const address of ICONS) assert.ok(existsSync(join(folder, address.slice(1))), `${folder}${address}`);
+    const ico = readFileSync(join(folder, 'favicon.ico'));
+    assert.deepEqual([ico.readUInt16LE(0), ico.readUInt16LE(2)], [0, 1], `${folder}/favicon.ico is an icon file`);
+    const png = readFileSync(join(folder, 'apple-touch-icon.png'));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [180, 180], `${folder}: the home screen icon is 180 by 180`);
+  }
+  const svg = readFileSync(join(site, 'shared', 'icons', 'blackbox', 'favicon.svg'), 'utf8');
+  assert.ok(svg.startsWith('<svg') && !/<script\b|\son\w+=/i.test(svg), "SC Blackbox's favicon.svg is a drawing only");
 });
 
 test("the typeface's licence sits next to it", () => {
@@ -207,8 +211,10 @@ test('a first visit to the home page loads less than 250 kB', () => {
   // The page itself and everything it shares: styles, script, typeface, the nebula's pictures
   // and the logo. A browser loads one of the logo's three kinds: the largest is counted.
   // 250 kB since the finale nebula (2026-12-18): its flashes and denser stars add 41 kB.
+  // SC Blackbox's icons (icons/blackbox/) and share picture are for the other name: not loaded here.
   const loaded = all.filter((file) => file === join(site, 'home', 'index.html')
-    || (file.startsWith(join(site, 'shared')) && !/(OFL\.txt|404\.html)$/.test(file) && !file.includes(`${sep}share${sep}`) && !file.includes(`${sep}community${sep}`)));
+    || (file.startsWith(join(site, 'shared')) && !/(OFL\.txt|404\.html)$/.test(file) && !file.includes(`${sep}share${sep}`) && !file.includes(`${sep}community${sep}`)
+      && !file.includes(`${sep}icons${sep}blackbox${sep}`)));
   const logo = Math.max(...['avif', 'webp', 'png'].map((kind) => statSync(join(site, 'shared', 'community', `made-by-the-community.${kind}`)).size));
   const bytes = loaded.reduce((sum, file) => sum + statSync(file).size, logo);
   assert.ok(bytes < 250_000, `${(bytes / 1000).toFixed(1)} kB`);

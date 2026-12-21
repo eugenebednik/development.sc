@@ -110,10 +110,11 @@ http://blackbox.development.sc:8080 {
 		respond "ok" 200
 	}
 
-	# Browsers look for the icons at these fixed addresses. They are the server's, not the site's.
+	# Browsers look for the icons at these fixed addresses. They are the server's, not the site's:
+	# SC Blackbox's own, made from the logo of sc-blackbox-mcp (README.md, "The icons").
 	@icons path /favicon.ico /favicon.svg /apple-touch-icon.png
 	handle @icons {
-		root * /srv/shared/icons
+		root * /srv/shared/icons/blackbox
 		@ico path *.ico
 		header @ico Content-Type "image/x-icon"
 		file_server
